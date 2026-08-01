@@ -1,4 +1,4 @@
-﻿using Forma.Application.Interfaces;
+﻿using Forma.Domain.Interfaces;
 using Forma.Domain.Entities;
 using Forma.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;

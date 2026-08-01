@@ -1,6 +1,6 @@
 ﻿using Forma.Domain.Entities;
 
-namespace Forma.Application.Interfaces;
+namespace Forma.Domain.Interfaces;
 
 public interface IExerciseRepository
 {
