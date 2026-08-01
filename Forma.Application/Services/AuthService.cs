@@ -69,7 +69,7 @@ public class AuthService : IAuthService
             Height = request.Height,
             Weight = request.Weight,
             Goal = request.Goal,
-            TrainingSince = DateTime.UtcNow
+            TrainingSince = request.TrainingSince
         };
 
         await _userRepository.AddAsync(user);

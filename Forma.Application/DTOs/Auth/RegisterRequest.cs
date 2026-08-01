@@ -13,4 +13,5 @@ public class RegisterRequest
     public double Height { get; set; }
     public double Weight { get; set; }
     public Goal Goal { get; set; }
+    public DateTime TrainingSince { get; set; } = DateTime.Now;
 }

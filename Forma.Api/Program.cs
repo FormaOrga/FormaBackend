@@ -20,7 +20,7 @@ using System.Text;
 
 public partial class Program
 {
-    private static void Main(string[] args)
+    private static async Task Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
 
@@ -47,6 +47,8 @@ public partial class Program
         builder.Services.AddScoped<IProfileService, ProfileService>();
         builder.Services.AddValidatorsFromAssemblyContaining<RegisterRequestValidator>();
         builder.Services.AddFluentValidationAutoValidation();
+        builder.Services.AddScoped<DataSeeder>();
+        builder.Services.AddScoped<IExerciseRepository, ExerciseRepository>();
 
         builder.Services.AddAuthentication(options =>
         {
@@ -81,14 +83,17 @@ public partial class Program
         }
 
         app.UseHttpsRedirection();
-
         app.UseMiddleware<ExceptionHandlingMiddleware>();
-
+        app.UseStaticFiles();
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapControllers();
 
-        app.UseStaticFiles();
+        using (var scope = app.Services.CreateScope())
+        {
+            var seeder = scope.ServiceProvider.GetRequiredService<DataSeeder>();
+            await seeder.SeedAsync();
+        }
 
         app.Run();
     }

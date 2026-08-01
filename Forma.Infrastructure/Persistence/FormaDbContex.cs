@@ -1,5 +1,7 @@
 ﻿using Forma.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Forma.Infrastructure.Persistence.Converters;
 
 namespace Forma.Infrastructure.Persistence;
 
@@ -17,6 +19,15 @@ public class FormaDbContext : DbContext
     public DbSet<FoodItem> FoodItems => Set<FoodItem>();
     public DbSet<MealFoodItem> MealFoodItems => Set<MealFoodItem>();
     public DbSet<WaterIntake> WaterIntakes => Set<WaterIntake>();
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<DateTime>()
+            .HaveConversion<DateTimeUtcConverter>();
+
+        configurationBuilder.Properties<DateTime?>()
+            .HaveConversion<NullableDateTimeUtcConverter>();
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
