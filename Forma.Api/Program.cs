@@ -49,6 +49,8 @@ public partial class Program
         builder.Services.AddFluentValidationAutoValidation();
         builder.Services.AddScoped<DataSeeder>();
         builder.Services.AddScoped<IExerciseRepository, ExerciseRepository>();
+        builder.Services.AddScoped<IWorkoutRepository, WorkoutRepository>();
+        builder.Services.AddScoped<IWorkoutService, WorkoutService>();
 
         builder.Services.AddAuthentication(options =>
         {

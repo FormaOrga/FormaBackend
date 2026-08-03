@@ -35,6 +35,7 @@ public class ExceptionHandlingMiddleware
             UnauthorizedException => (HttpStatusCode.Unauthorized, ex.Message),
             NotFoundException => (HttpStatusCode.NotFound, ex.Message),
             ArgumentException => (HttpStatusCode.BadRequest, ex.Message),
+            ForbiddenException => (HttpStatusCode.Forbidden, ex.Message),
             _ => (HttpStatusCode.InternalServerError, "An unexpected error occurred.")
         };
 

@@ -5,10 +5,10 @@ namespace Forma.Domain.Interfaces;
 public interface IWorkoutRepository
 {
     // Workout CRUD
-    Task addAsync(Workout workout);
+    Task AddAsync(Workout workout);
     Task<Workout?> GetByIdAsync(Guid id);
     Task<Workout?> GetByIdWithDetailsAsync(Guid id);// include WorkoutExercises + Sets
-    Task<IEnumerable<Workout>> GetByUserIdAsync(Guid userId, int page, int pageSize);
+    Task<(IEnumerable<Workout> Workouts, int totalCount)> GetByUserIdAsync(Guid userId, int page, int pageSize);
     Task SaveChangesAsync();
 
     // WorkoutExercises
@@ -16,6 +16,6 @@ public interface IWorkoutRepository
     Task<WorkoutExercise?> GetWorkoutExerciseAsync(Guid workoutId, Guid exerciseId);
 
     // Sets
-    Task addSetAsync(Set set);
+    Task AddSetAsync(Set set);
     Task<int> GetSetCountAsync(Guid workoutExerciseId); // used to auto-assign SetNumber
 }
