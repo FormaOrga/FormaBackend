@@ -15,7 +15,7 @@ public class ExerciseRepository : IExerciseRepository
         => await _context.Exercises.AnyAsync();
 
     public async Task AddRangeAsync(IEnumerable<Exercise> exercises)
-        => await _context.Exercises.AddRangeAsync();
+        => await _context.Exercises.AddRangeAsync(exercises);
 
     public async Task SaveChangesAsync()
         => await _context.SaveChangesAsync();
