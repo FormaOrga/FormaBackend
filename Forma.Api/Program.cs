@@ -93,6 +93,12 @@ public partial class Program
 
         using (var scope = app.Services.CreateScope())
         {
+            if (app.Environment.IsDevelopment())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<FormaDbContext>();
+                await db.Database.MigrateAsync();
+            }
+
             var seeder = scope.ServiceProvider.GetRequiredService<DataSeeder>();
             await seeder.SeedAsync();
         }
