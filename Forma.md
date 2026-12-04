@@ -2,31 +2,32 @@
 
 > **Purpose of this file.** A complete, code-verified description of the Forma backend so that any AI tool or new contributor can understand the whole project and safely work on one part of it.
 > **Snapshot.** Written against commit `4144e96` (2026-08-04, "fixing some issues and adding WorkoutController").
+> **Last updated.** After Jira work items FORMA-2, FORMA-3, FORMA-4, FORMA-6 and FORMA-7 (see "Resolved" in section 10).
 > **Rule of precedence.** If this file and the code disagree, the code wins. Fix this file in the same change.
-> **Secrets.** The repository currently contains real credentials in `appsettings.json` (see [KI-01](#known-issues)). Their values are intentionally **not** repeated here. Never print, copy, or commit them.
+> **Secrets.** Real credentials live only in User Secrets or environment variables; `appsettings.json` holds empty placeholders (KI-01 is resolved). The old values remain in git history and have been rotated, so they are worthless. Never print, copy, or commit real values.
 
 ---
 
 ## 1. Quick facts
 
-| Item | Value |
-|---|---|
-| Name | **Forma** |
-| What it is | Backend REST API for a fitness-tracking mobile app (workouts, nutrition, hydration, user profile), with planned AI coaching |
-| Client | Flutter mobile app (separate repository, not part of this repo) |
-| Language / runtime | C# on .NET 10 (`net10.0`), nullable reference types and implicit usings enabled in every project |
-| Web framework | ASP.NET Core Web API (controllers, not minimal APIs) |
-| Database | PostgreSQL via EF Core 10 + Npgsql |
-| Auth | JWT Bearer (HS256), BCrypt password hashes, OTP email verification before registration |
-| Validation | FluentValidation (auto-validation) |
-| Email | MailKit over Gmail SMTP (STARTTLS, port 587) |
-| File storage | Local disk under `wwwroot/uploads`, behind `IFileStorageService` |
-| API docs | OpenAPI + Scalar UI (Development only) |
-| Architecture | Clean Architecture, four projects |
-| Solution file | `Forma.slnx` |
-| Dev URLs | `http://localhost:5106`, `https://localhost:7167` (see `Forma.Api/Properties/launchSettings.json`) |
-| Author | Ahmed Abdulrahman Amin |
-| Maturity | Early stage. Auth, profile picture, and workout *creation* work. Nutrition and hydration are modeled but not exposed. No tests, Docker, or CI yet. |
+| Item               | Value                                                                                                                                              |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name               | **Forma**                                                                                                                                          |
+| What it is         | Backend REST API for a fitness-tracking mobile app (workouts, nutrition, hydration, user profile), with planned AI coaching                        |
+| Client             | Flutter mobile app (separate repository, not part of this repo)                                                                                    |
+| Language / runtime | C# on .NET 10 (`net10.0`), nullable reference types and implicit usings enabled in every project                                                   |
+| Web framework      | ASP.NET Core Web API (controllers, not minimal APIs)                                                                                               |
+| Database           | PostgreSQL via EF Core 10 + Npgsql                                                                                                                 |
+| Auth               | JWT Bearer (HS256), BCrypt password hashes, OTP email verification before registration                                                             |
+| Validation         | FluentValidation (auto-validation)                                                                                                                 |
+| Email              | MailKit over Gmail SMTP (STARTTLS, port 587)                                                                                                       |
+| File storage       | Local disk under `wwwroot/uploads`, behind `IFileStorageService`                                                                                   |
+| API docs           | OpenAPI + Scalar UI (Development only)                                                                                                             |
+| Architecture       | Clean Architecture, four projects                                                                                                                  |
+| Solution file      | `Forma.slnx`                                                                                                                                       |
+| Dev URLs           | `http://localhost:5106`, `https://localhost:7167` (see `Forma.Api/Properties/launchSettings.json`)                                                 |
+| Author             | Ahmed Abdulrahman Amin                                                                                                                             |
+| Maturity           | Early stage. Auth, profile picture, and workout _creation_ work. Nutrition and hydration are modeled but not exposed. No tests, Docker, or CI yet. |
 
 ---
 
@@ -62,15 +63,15 @@ Rules every change must respect:
 
 ### 2.2 Where interfaces live
 
-| Interface | Declared in | Implemented in |
-|---|---|---|
-| `IUserRepository`, `IWorkoutRepository`, `IExerciseRepository` | `Domain/Interfaces` | `Infrastructure/Repositories` |
-| `IAuthService`, `IProfileService`, `IWorkoutService` | `Application/Interfaces` | `Application/Services` |
-| `IPasswordHasher` | `Application/Interfaces` | `Infrastructure/Security/BCryptPasswordHasher` |
-| `ITokenGenerator` | `Application/Interfaces` | `Infrastructure/Security/JwtTokenGenerator` |
-| `IOtpService` | `Application/Interfaces` | `Infrastructure/Security/OtpService` (uses `IMemoryCache`) |
-| `IEmailSender` | `Application/Interfaces` | `Infrastructure/Email/MailKitEmailSender` |
-| `IFileStorageService` | `Application/Interfaces` | `Infrastructure/Storage/LocalFileStorageService` |
+| Interface                                                      | Declared in              | Implemented in                                             |
+| -------------------------------------------------------------- | ------------------------ | ---------------------------------------------------------- |
+| `IUserRepository`, `IWorkoutRepository`, `IExerciseRepository` | `Domain/Interfaces`      | `Infrastructure/Repositories`                              |
+| `IAuthService`, `IProfileService`, `IWorkoutService`           | `Application/Interfaces` | `Application/Services`                                     |
+| `IPasswordHasher`                                              | `Application/Interfaces` | `Infrastructure/Security/BCryptPasswordHasher`             |
+| `ITokenGenerator`                                              | `Application/Interfaces` | `Infrastructure/Security/JwtTokenGenerator`                |
+| `IOtpService`                                                  | `Application/Interfaces` | `Infrastructure/Security/OtpService` (uses `IMemoryCache`) |
+| `IEmailSender`                                                 | `Application/Interfaces` | `Infrastructure/Email/MailKitEmailSender`                  |
+| `IFileStorageService`                                          | `Application/Interfaces` | `Infrastructure/Storage/LocalFileStorageService`           |
 
 `HydrationService` is a concrete class in `Application/Services` with **no interface and no DI registration** (see KI-19).
 
@@ -81,13 +82,13 @@ Forma.slnx
 README.md
 Forma.Api/
   Program.cs
-  appsettings.json                (contains secrets: KI-01)
+  appsettings.json                (placeholders only; real values in User Secrets)
   appsettings.Development.json    (logging only)
   Forma.Api.http                  (leftover weatherforecast template)
   Properties/launchSettings.json
   Controllers/ AuthController.cs  ProfileController.cs  WorkoutController.cs
   Middleware/  ExceptionHandlingMiddleware.cs
-  wwwroot/uploads/profile-pictures/   (user uploads; one file is committed)
+  wwwroot/uploads/profile-pictures/   (user uploads; ignored by git)
 Forma.Application/
   DTOs/Auth/     AuthResponse, LoginRequest, RegisterRequest, SendOtpRequest, VerifyOtpRequest
   DTOs/Workout/  SyncWorkoutRequest, SyncExerciseRequest, SyncSetRequest,
@@ -119,6 +120,7 @@ Forma.Infrastructure/
 ## 3. Getting started
 
 ### 3.1 Prerequisites
+
 - .NET 10 SDK
 - PostgreSQL (default expected at `localhost:5432`, database `forma_db`)
 - `dotnet-ef` tool: `dotnet tool install --global dotnet-ef`
@@ -128,24 +130,23 @@ Forma.Infrastructure/
 
 All values below are **placeholders**. Store real values in User Secrets or environment variables, never in `appsettings.json`.
 
-| Key | Meaning | Notes |
-|---|---|---|
-| `ConnectionStrings:DefaultConnection` | Npgsql connection string | Template: `Host=localhost;Port=5432;Database=forma_db;Username=postgres;Password=<password>` |
-| `JwtSettings:Secret` | HMAC signing key | Use a long random value (32+ characters) |
-| `JwtSettings:Issuer` | Token issuer | Currently `FormaApi` |
-| `JwtSettings:Audience` | Token audience | Currently `FormaClient` |
-| `JwtSettings:ExpiryMinutes` | Token lifetime in minutes | **The committed config uses the wrong key name `ExpirationInMinutes`, so this binds to 0. See KI-02.** |
-| `EmailSettings:SmtpHost` | SMTP host | Default `smtp.gmail.com` |
-| `EmailSettings:SmtpPort` | SMTP port | Default `587` (STARTTLS) |
-| `EmailSettings:SenderEmail` | From address and SMTP login | |
-| `EmailSettings:SenderName` | Display name | Default `Forma` |
-| `EmailSettings:AppPassword` | Gmail app password | Secret |
+| Key                                   | Meaning                     | Notes                                                                                                                       |
+| ------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `ConnectionStrings:DefaultConnection` | Npgsql connection string    | Template: `Host=localhost;Port=5432;Database=forma_db;Username=postgres;Password=<password>`                                |
+| `JwtSettings:Secret`                  | HMAC signing key            | Use a long random value (32+ characters)                                                                                    |
+| `JwtSettings:Issuer`                  | Token issuer                | Currently `FormaApi`                                                                                                        |
+| `JwtSettings:Audience`                | Token audience              | Currently `FormaClient`                                                                                                     |
+| `JwtSettings:ExpiryMinutes`           | Token lifetime in minutes   | Set to `60` in `appsettings.json`. (Fixed in FORMA-3: the key used to be misnamed `ExpirationInMinutes`, which bound to 0.) |
+| `EmailSettings:SmtpHost`              | SMTP host                   | Default `smtp.gmail.com`                                                                                                    |
+| `EmailSettings:SmtpPort`              | SMTP port                   | Default `587` (STARTTLS)                                                                                                    |
+| `EmailSettings:SenderEmail`           | From address and SMTP login |                                                                                                                             |
+| `EmailSettings:SenderName`            | Display name                | Default `Forma`                                                                                                             |
+| `EmailSettings:AppPassword`           | Gmail app password          | Secret                                                                                                                      |
 
-Set secrets locally (no `UserSecretsId` exists in any `.csproj` yet, so `init` is required once):
+Set secrets locally. `Forma.Api.csproj` already contains a `UserSecretsId`, so no `init` is needed. User Secrets only load when the environment is `Development` (the `https` launch profile does this). Use the exact key `ConnectionStrings` (with an **s**): a misspelled key silently gives an empty connection string.
 
 ```bash
 cd Forma.Api
-dotnet user-secrets init
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=forma_db;Username=postgres;Password=<password>"
 dotnet user-secrets set "JwtSettings:Secret" "<long-random-string>"
 dotnet user-secrets set "JwtSettings:ExpiryMinutes" "60"
@@ -155,7 +156,7 @@ dotnet user-secrets set "EmailSettings:AppPassword" "<gmail-app-password>"
 
 ### 3.3 Database
 
-Migrations are **not** applied automatically on startup. The seeder, however, runs on every startup and queries the `Exercises` table, so the app crashes on a fresh database unless you migrate first.
+In **Development**, the app applies pending migrations automatically at startup, right before the seeder runs, so a fresh database works without extra steps. In any other environment migrations are **not** applied automatically; run the command below as a deliberate step.
 
 ```bash
 dotnet ef database update --project Forma.Infrastructure --startup-project Forma.Api
@@ -187,7 +188,7 @@ In Development, OpenAPI is mapped at `/openapi/v1.json` and the Scalar UI at its
 2. Configures JWT Bearer authentication (`ValidateIssuer`, `ValidateAudience`, `ValidateLifetime`, `ValidateIssuerSigningKey`, all `true`). The default 5-minute clock skew is **not** overridden.
 3. Builds the app. In Development: `MapOpenApi()` and `MapScalarApiReference()`.
 4. Middleware order: `UseHttpsRedirection` → `ExceptionHandlingMiddleware` → `UseStaticFiles` → `UseAuthentication` → `UseAuthorization` → `MapControllers`.
-5. Creates a scope and runs `DataSeeder.SeedAsync()` (see KI-03), then `app.Run()`.
+5. Creates a scope. In Development it applies pending EF Core migrations (`Database.MigrateAsync()`), then runs `DataSeeder.SeedAsync()`, then `app.Run()`.
 
 Not configured: CORS (fine for native mobile, needed for Flutter Web), rate limiting, health checks, API versioning, response compression, refresh tokens, authorization policies or roles (only `[Authorize]`).
 
@@ -201,14 +202,14 @@ There are **two different error shapes** (KI-12):
 
 1. `ExceptionHandlingMiddleware` catches exceptions thrown by services and returns JSON `{ "statusCode": <int>, "message": "<text>" }`:
 
-| Exception | HTTP status |
-|---|---|
-| `ConflictException` | 409 |
-| `UnauthorizedException` | 401 |
-| `NotFoundException` | 404 |
-| `ArgumentException` | 400 |
-| `ForbiddenException` | 403 |
-| anything else | 500, message `An unexpected error occurred.` (logged with `LogError`) |
+| Exception               | HTTP status                                                           |
+| ----------------------- | --------------------------------------------------------------------- |
+| `ConflictException`     | 409                                                                   |
+| `UnauthorizedException` | 401                                                                   |
+| `NotFoundException`     | 404                                                                   |
+| `ArgumentException`     | 400                                                                   |
+| `ForbiddenException`    | 403                                                                   |
+| anything else           | 500, message `An unexpected error occurred.` (logged with `LogError`) |
 
 2. FluentValidation auto-validation failures produce the standard ASP.NET Core `ValidationProblemDetails` 400 response, which has a different JSON shape.
 
@@ -244,20 +245,20 @@ erDiagram
 
 **User**
 
-| Field | Type | Notes |
-|---|---|---|
-| `FullName` | string | required, max 100 (validator) |
-| `Email` | string | trimmed and lowercased by `UserRepository`; **no unique index in the DB** (KI-08) |
-| `PasswordHash` | string | BCrypt (library default work factor) |
-| `Phone` | string? | not validated |
-| `Gender` | `Gender?` | `Male = 0`, `Female = 1` |
-| `DateOfBirth` | DateTime | must be at least 13 years old |
-| `ProfilePicture` | string? | relative URL such as `/uploads/profile-pictures/<userId>.jpg` |
-| `Height`, `Weight` | double | validated `0 < height < 300`, `0 < weight < 500` |
-| `Goal` | `Goal` | see enums |
-| `TrainingSince` | DateTime | not validated; DTO default is `DateTime.Now` |
-| `LastLogin` | DateTime? | **never updated** by `LoginAsync` |
-| `Workouts` | collection | the only navigation collection on `User` (`Meals` and `WaterIntakes` have FKs but no collection on `User`) |
+| Field              | Type       | Notes                                                                                                      |
+| ------------------ | ---------- | ---------------------------------------------------------------------------------------------------------- |
+| `FullName`         | string     | required, max 100 (validator)                                                                              |
+| `Email`            | string     | trimmed and lowercased by `UserRepository`; **no unique index in the DB** (KI-08)                          |
+| `PasswordHash`     | string     | BCrypt (library default work factor)                                                                       |
+| `Phone`            | string?    | not validated                                                                                              |
+| `Gender`           | `Gender?`  | `Male = 0`, `Female = 1`                                                                                   |
+| `DateOfBirth`      | DateTime   | must be at least 13 years old                                                                              |
+| `ProfilePicture`   | string?    | relative URL such as `/uploads/profile-pictures/<userId>.jpg`                                              |
+| `Height`, `Weight` | double     | validated `0 < height < 300`, `0 < weight < 500`                                                           |
+| `Goal`             | `Goal`     | see enums                                                                                                  |
+| `TrainingSince`    | DateTime   | not validated; DTO default is `DateTime.Now`                                                               |
+| `LastLogin`        | DateTime?  | **never updated** by `LoginAsync`                                                                          |
+| `Workouts`         | collection | the only navigation collection on `User` (`Meals` and `WaterIntakes` have FKs but no collection on `User`) |
 
 **Workout**: `UserId`, `Date`, `StartTime`, `EndTime?`, `Notes?`, `WorkoutExercises`. `DurationMinutes` is a computed property (`EndTime - StartTime` in minutes, or `null`), ignored by EF (`Ignore(w => w.DurationMinutes)`).
 
@@ -279,14 +280,14 @@ erDiagram
 
 ### 5.2 Relationships and delete behavior (configured in `OnModelCreating`)
 
-| Relationship | On delete |
-|---|---|
-| Workout → WorkoutExercise | Cascade |
-| WorkoutExercise → Set | Cascade |
-| Exercise → WorkoutExercise | **Restrict** (workout history is kept) |
-| Exercise → ExerciseMuscleInvolvement | Cascade |
-| Meal → MealFoodItem | Cascade |
-| FoodItem → MealFoodItem | **Restrict** |
+| Relationship                         | On delete                              |
+| ------------------------------------ | -------------------------------------- |
+| Workout → WorkoutExercise            | Cascade                                |
+| WorkoutExercise → Set                | Cascade                                |
+| Exercise → WorkoutExercise           | **Restrict** (workout history is kept) |
+| Exercise → ExerciseMuscleInvolvement | Cascade                                |
+| Meal → MealFoodItem                  | Cascade                                |
+| FoodItem → MealFoodItem              | **Restrict**                           |
 
 Indexes: only foreign-key indexes created by EF conventions. There are no unique indexes and no composite index such as `Workouts(UserId, Date)`.
 
@@ -318,16 +319,18 @@ OTP "Pattern A": verify the email **before** the account exists.
 JWT contents: claims `sub` (user id), `email`, and `ClaimTypes.NameIdentifier` (user id); signed HS256; issuer/audience from settings; expiry `UtcNow + ExpiryMinutes`. Controllers read the user id from `ClaimTypes.NameIdentifier`.
 
 Validation rules (FluentValidation):
+
 - Register: full name required, max 100; valid email; password at least 8 chars with an uppercase letter, a lowercase letter, and a digit; date of birth required and at least 13 years old; height and weight ranges as above; `Goal` must be a defined enum value.
 - Login: valid email, password not empty. SendOtp: valid email. VerifyOtp: exactly 6 digits.
 
 ### 6.2 Profile picture (`ProfileController`, `ProfileService`, `LocalFileStorageService`)
 
-`POST /api/profile/upload-picture` (Bearer, multipart form field `file`). Allowed extensions `.jpg .jpeg .png .webp` (checked by extension only), max 5 MB. The file is written to `wwwroot/uploads/profile-pictures/{userId}{ext}`, overwriting a previous file with the same extension. The user's `ProfilePicture` is set to the **relative** URL, and the API returns `{ "profilePictureUrl": "/uploads/..." }`. Files are served by `UseStaticFiles()`. (The README claims an absolute URL; the code returns a relative one.)
+`POST /api/profile/upload-picture` (Bearer, multipart form field `file`). Allowed extensions `.jpg .jpeg .png .webp` (checked by extension only), max 5 MB. The file is written to `wwwroot/uploads/profile-pictures/{userId}{ext}`, overwriting a previous file with the same extension. The user's `ProfilePicture` is set to the **relative** URL, and the API returns `{ "profilePictureUrl": "/uploads/..." }`. Files are served by `UseStaticFiles()`. The `wwwroot/uploads/` folder is git-ignored, so uploaded files are never committed. (The README claims an absolute URL; the code returns a relative one.)
 
 ### 6.3 Workouts (`WorkoutController`, `WorkoutService`, `WorkoutRepository`)
 
 **Create (`POST /workouts/sync`).** Flow:
+
 1. JWT is validated, then FluentValidation runs on the body.
 2. The controller reads the user id from the token.
 3. `WorkoutService.SyncWorkoutAsync` checks each `exerciseId` exists (one query per exercise, KI-10); a missing one throws `NotFoundException` (404) and **nothing is saved**.
@@ -337,6 +340,7 @@ Validation rules (FluentValidation):
 "Sync" currently means "create": every call inserts a new workout, so a client retry creates a duplicate (KI-07).
 
 Request validation:
+
 - Workout: `date` required and not in the future; `startTime` required; `endTime` required and after `startTime`; at least one exercise.
 - Exercise: `exerciseId` not empty; `order` > 0; at least one set.
 - Set: `setNumber` > 0; `reps` > 0; `weight` ≥ 0; `rpe` between 1 and 10 when present; `restSeconds` ≥ 0 when present; `setType` must be a defined enum value.
@@ -355,8 +359,22 @@ Example request:
       "exerciseId": "<guid of an existing exercise>",
       "order": 1,
       "sets": [
-        { "setNumber": 1, "reps": 12, "weight": 40, "setType": 1, "rpe": 6, "restSeconds": 60 },
-        { "setNumber": 2, "reps": 8, "weight": 80, "setType": 0, "rpe": 8.5, "restSeconds": 120 }
+        {
+          "setNumber": 1,
+          "reps": 12,
+          "weight": 40,
+          "setType": 1,
+          "rpe": 6,
+          "restSeconds": 60
+        },
+        {
+          "setNumber": 2,
+          "reps": 8,
+          "weight": 80,
+          "setType": 0,
+          "rpe": 8.5,
+          "restSeconds": 120
+        }
       ]
     }
   ]
@@ -375,21 +393,21 @@ Response shape (`WorkoutResponse`): `id`, `date`, `startTime`, `endTime`, `durat
 
 ### 6.5 Exercise seeding (`DataSeeder`)
 
-Runs at every startup; skips if any exercise exists. Defines 12 chest exercises with muscle involvement percentages: Barbell Bench Press, Dumbbell Bench Press, Barbell Incline Bench Press, Incline Dumbbell Press, Decline Barbell Bench Press, Cable Chest Fly, Machine Chest Fly, Dumbbell Chest Fly, Low To High Cable Fly, High To Low Cable Fly, Chest Dips, Assisted Chest Dips. Ids are random (`Guid.NewGuid()`), so they differ per database. **As written, the seeder saves nothing** (KI-03), and there is no endpoint for clients to fetch exercises (KI-04).
+Runs at every startup; skips if any exercise exists. Defines 12 chest exercises with muscle involvement percentages: Barbell Bench Press, Dumbbell Bench Press, Barbell Incline Bench Press, Incline Dumbbell Press, Decline Barbell Bench Press, Cable Chest Fly, Machine Chest Fly, Dumbbell Chest Fly, Low To High Cable Fly, High To Low Cable Fly, Chest Dips, Assisted Chest Dips. Exercise ids are fixed Guids, so they are the same in every database; the ids of the muscle-involvement rows are still random because no client uses them. On an empty database the seeder inserts 12 exercises and 43 muscle-involvement rows, and on later startups it does nothing. There is no endpoint for clients to fetch exercises yet (KI-04).
 
 ---
 
 ## 7. API reference
 
-| Method | Path | Auth | Body | Success | Errors |
-|---|---|---|---|---|---|
-| POST | `/api/auth/send-otp` | none | `{ email }` | 200 `{ message }` | 400 validation, 409 already registered |
-| POST | `/api/auth/verify-otp` | none | `{ email, otp }` | 200 `{ message }` | 400 validation, 401 invalid or expired |
-| POST | `/api/auth/register` | none | `RegisterRequest` | 200 `AuthResponse` | 400, 401 email not verified, 409 exists |
-| POST | `/api/auth/login` | none | `{ email, password }` | 200 `AuthResponse` | 400, 401 invalid credentials |
-| POST | `/api/profile/upload-picture` | Bearer | multipart `file` | 200 `{ profilePictureUrl }` | 400 bad file, 401, 404 user |
-| POST | `/workouts/sync` | Bearer | `SyncWorkoutRequest` | 200 `WorkoutResponse` | 400, 401, 404 unknown exercise |
-| GET | `/workouts/{id}` | Bearer | none (broken: binds from body) | 200 `WorkoutResponse` | 401, 403, 404 |
+| Method | Path                          | Auth   | Body                           | Success                     | Errors                                  |
+| ------ | ----------------------------- | ------ | ------------------------------ | --------------------------- | --------------------------------------- |
+| POST   | `/api/auth/send-otp`          | none   | `{ email }`                    | 200 `{ message }`           | 400 validation, 409 already registered  |
+| POST   | `/api/auth/verify-otp`        | none   | `{ email, otp }`               | 200 `{ message }`           | 400 validation, 401 invalid or expired  |
+| POST   | `/api/auth/register`          | none   | `RegisterRequest`              | 200 `AuthResponse`          | 400, 401 email not verified, 409 exists |
+| POST   | `/api/auth/login`             | none   | `{ email, password }`          | 200 `AuthResponse`          | 400, 401 invalid credentials            |
+| POST   | `/api/profile/upload-picture` | Bearer | multipart `file`               | 200 `{ profilePictureUrl }` | 400 bad file, 401, 404 user             |
+| POST   | `/workouts/sync`              | Bearer | `SyncWorkoutRequest`           | 200 `WorkoutResponse`       | 400, 401, 404 unknown exercise          |
+| GET    | `/workouts/{id}`              | Bearer | none (broken: binds from body) | 200 `WorkoutResponse`       | 401, 403, 404                           |
 
 `RegisterRequest`: `fullName`, `email`, `password`, `phone?`, `gender?`, `dateOfBirth`, `height`, `weight`, `goal`, `trainingSince`. `AuthResponse`: `userId`, `email`, `token`, `expiration`.
 
@@ -417,6 +435,7 @@ Follow these so new code looks like existing code.
 ## 9. Task recipes
 
 ### 9.1 Add a new endpoint end to end
+
 1. **Domain:** add or change entities/enums; add repository methods to the interface in `Domain/Interfaces`.
 2. **Infrastructure:** implement the repository methods; update `FormaDbContext` if the model changed; create a migration (section 3.3).
 3. **Application:** add request/response DTOs in `DTOs/<Feature>/`, a validator in `Validators/<Feature>/`, the service interface and implementation.
@@ -426,9 +445,11 @@ Follow these so new code looks like existing code.
 7. **Update** this file (sections 6 and 7), the README, and remove fixed items from the known issues.
 
 ### 9.2 Add configuration or a secret
+
 Add a settings class in `Application/Settings`, bind it in `Program.cs`, put placeholder (empty) values in `appsettings.json`, and set real values with `dotnet user-secrets` or environment variables. Document the key in section 3.2.
 
 ### 9.3 Add seed data
+
 Prefer fixed, hard-coded Guids so ids are stable across databases and clients can reference them. Keep each exercise's muscle contributions summing to 100.
 
 ---
@@ -437,41 +458,45 @@ Prefer fixed, hard-coded Guids so ids are stable across databases and clients ca
 
 Ordered by priority. IDs are stable so commits and tasks can reference them.
 
-### Critical
-- **KI-01 Secrets committed.** `Forma.Api/appsettings.json` contains the database password, the JWT signing secret, and the Gmail app password. The README says User Secrets are used, but no `UserSecretsId` exists. *Fix:* replace values with empty placeholders, move to User Secrets/environment variables, then **rotate** all three (revoke the Gmail app password, issue a new JWT secret, change the DB password if reused). Removing them from the file does not remove them from git history.
-- **KI-02 JWT lifetime misconfigured.** `JwtSettings` has `ExpiryMinutes`, but `appsettings.json` defines `ExpirationInMinutes`. The value binds to 0, so tokens are issued already expired and are accepted only because of the default 5-minute clock skew. *Fix:* use one name everywhere (`ExpiryMinutes`).
-- **KI-03 Seeder is a no-op.** `ExerciseRepository.AddRangeAsync(IEnumerable<Exercise> exercises)` calls `_context.Exercises.AddRangeAsync()` **without passing `exercises`**. Nothing is inserted, so on a fresh database every `POST /workouts/sync` fails with 404 (unknown exercise). *Fix:* `await _context.Exercises.AddRangeAsync(exercises);`. Also switch the seed to fixed Guids.
-
 ### High
-- **KI-04 No way to list exercises.** `IExerciseRepository.GetAllAsync` exists but no service or controller uses it, so the mobile app cannot discover exercise ids. *Fix:* add `GET /exercises` (with muscle involvements), ideally filterable by muscle/equipment.
-- **KI-05 `GET /workouts/{id}` is broken.** `[FromBody] Guid id` on a GET. *Fix:* `GetWorkoutById(Guid id)` (route-bound, already constrained by `{id:guid}`).
+
+- **KI-04 No way to list exercises.** `IExerciseRepository.GetAllAsync` exists but no service or controller uses it, so the mobile app cannot discover exercise ids. _Fix:_ add `GET /exercises` (with muscle involvements), ideally filterable by muscle/equipment.
+- **KI-05 `GET /workouts/{id}` is broken.** `[FromBody] Guid id` on a GET. _Fix:_ `GetWorkoutById(Guid id)` (route-bound, already constrained by `{id:guid}`).
 - **KI-06 Missing `GET /workouts`.** Service and repository are ready. Add the endpoint with `page ≥ 1` and a capped `pageSize` (see KI-16).
-- **KI-07 Sync is not idempotent.** Retries (likely on mobile) create duplicates. *Fix:* accept a client-generated workout id (or idempotency key), and upsert on `(UserId, ClientId)` with a unique index.
-- **KI-08 Email is not unique in the database.** Uniqueness is only checked in code, which races under concurrency. *Fix:* unique index on `Users.Email` (emails are already lowercased by `UserRepository`).
+- **KI-07 Sync is not idempotent.** Retries (likely on mobile) create duplicates. _Fix:_ accept a client-generated workout id (or idempotency key), and upsert on `(UserId, ClientId)` with a unique index.
+- **KI-08 Email is not unique in the database.** Uniqueness is only checked in code, which races under concurrency. _Fix:_ unique index on `Users.Email` (emails are already lowercased by `UserRepository`).
 
 ### Medium
-- **KI-09 Startup order.** The seeder runs before migrations are applied (migrations are manual), so a fresh database crashes at startup. Consider `Database.MigrateAsync()` in Development or a documented setup step.
-- **KI-10 N+1 and weak sync validation.** One query per exercise id; duplicates in the request are not detected; duplicate `order`/`setNumber` values are accepted. *Fix:* one `WHERE Id IN (...)` query; add validator rules.
+
+- **KI-10 N+1 and weak sync validation.** One query per exercise id; duplicates in the request are not detected; duplicate `order`/`setNumber` values are accepted. _Fix:_ one `WHERE Id IN (...)` query; add validator rules.
 - **KI-11 OTP weaknesses.** `Random.Shared` is not cryptographically secure (use `RandomNumberGenerator.GetInt32(100000, 1000000)`; the current range also excludes 999999); no attempt limit or send throttling; the verified flag is not cleared after registration; `/send-otp` reveals whether an email is registered (login is deliberately generic); OTP state is in process memory, so it is lost on restart and not shared across instances (consider Redis).
 - **KI-12 Two error shapes, one unmapped exception.** See section 4.2. Unify (e.g. `ProblemDetails` everywhere) and map `UnauthorizedAccessException` or use `UnauthorizedException`.
 - **KI-13 Inconsistent route prefix** (`api/...` vs none).
 - **KI-14 Time handling.** `SpecifyKind` relabels instead of converting; `TrainingSince` defaults to `DateTime.Now`; the age check uses `DayOfYear`, which is off by a day around leap years.
-- **KI-15 Audit fields.** `User.LastLogin` and `BaseEntity.UpdatedAt` are never written. *Fix:* set `LastLogin` on login; set `UpdatedAt` in a `SaveChanges` override or interceptor.
-- **KI-16 List query cost and input checks.** `GetByUserIdAsync` loads all sets just to count them and does not validate `page`/`pageSize`. *Fix:* project counts with `Select`; validate `page ≥ 1` and `1 ≤ pageSize ≤ 50`.
-- **KI-17 Profile pictures.** Relative URL returned (README says absolute); validation is by extension only (also check content type or magic bytes); re-uploading with a different extension leaves an orphan file; uploads live inside the repo's `wwwroot` and one is committed (add `wwwroot/uploads/` to `.gitignore`).
+- **KI-15 Audit fields.** `User.LastLogin` and `BaseEntity.UpdatedAt` are never written. _Fix:_ set `LastLogin` on login; set `UpdatedAt` in a `SaveChanges` override or interceptor.
+- **KI-16 List query cost and input checks.** `GetByUserIdAsync` loads all sets just to count them and does not validate `page`/`pageSize`. _Fix:_ project counts with `Select`; validate `page ≥ 1` and `1 ≤ pageSize ≤ 50`.
+- **KI-17 Profile pictures.** Relative URL returned (README says absolute); validation is by extension only (also check content type or magic bytes); re-uploading with a different extension leaves an orphan file. _Done in FORMA-7:_ `wwwroot/uploads/` is git-ignored and the committed picture was untracked (it remains in git history).
 - **KI-18 Existence leak.** Reading someone else's workout returns 403 rather than 404.
 
 ### Low
+
 - **KI-19 Leftovers and dead code.** `Microsoft.EntityFrameworkCore.SqlServer` in `Forma.Infrastructure.csproj` (the app uses Npgsql); `Forma.Api.http` is the weatherforecast template; `SyncWorkoutResponse` is unused; an unused `Org.BouncyCastle` using in `WorkoutController`; `HydrationService` unregistered and unused; unused members in `IWorkoutRepository` (`GetByIdAsync`, `AddWorkoutExerciseAsync`, `GetWorkoutExerciseAsync`, `AddSetAsync`, `GetSetCountAsync`).
 - **KI-20 Typos in file and migration names** (section 8).
 - **KI-21 README is outdated.** It lists `WorkoutService`, FluentValidation, and API docs as planned (all exist), claims an absolute picture URL and User Secrets usage, and lists five set types (the code has seven).
 - **KI-22 Missing project hygiene.** No tests, Dockerfile, CI, CORS policy (needed for Flutter Web), health checks, or rate limiting; `.gitignore` is minimal; `Gender` has only `Male`/`Female`; `FluentValidation.AspNetCore` auto-validation is deprecated upstream (it works, but consider manual validation or endpoint filters later).
 
+### Resolved
+
+- **KI-01 Secrets committed** (FORMA-2). The connection string, JWT secret, and Gmail app password moved to User Secrets; `appsettings.json` has empty placeholders and `Forma.Api.csproj` has a `UserSecretsId`. All three values were rotated. The old values remain in git history but no longer work.
+- **KI-02 JWT lifetime misconfigured** (FORMA-3). The config key is now `ExpiryMinutes` (60), matching `JwtSettings`.
+- **KI-03 Seeder is a no-op** (FORMA-4). `AddRangeAsync` now receives the exercises, and the 12 exercises use fixed Guids.
+- **KI-09 Startup order** (FORMA-6). In Development the app applies pending migrations before seeding. Other environments still need `dotnet ef database update`.
+
 ---
 
 ## 11. Roadmap (suggested order)
 
-1. **Hygiene:** KI-01, KI-02, KI-03.
+1. **Hygiene:** KI-01, KI-02, KI-03, and KI-09 are done (see Resolved). Remaining: KI-19 cleanup and KI-21 README.
 2. **Finish workouts:** `GET /exercises` (KI-04), fix `GET /workouts/{id}` (KI-05), add `GET /workouts` (KI-06), idempotent sync (KI-07); then update and delete workout, and seed the remaining muscle groups (back, legs, shoulders, arms, core).
 3. **Hydration:** register `HydrationService` (extract an interface), then `POST /hydration` to log water, `GET /hydration/today` returning target vs consumed using `CalculateDailyTargetMl`.
 4. **Nutrition:** food search (`GET /foods?query=`), `POST /meals` with `MealFoodItem`s, `GET /meals?date=`, and a daily macro/micro summary computed from per-100 g values × `QuantityGrams / 100`.
