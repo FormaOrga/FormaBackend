@@ -13,3 +13,6 @@ obj/
 
 # Logs
 *.log
+
+# User-uploaded files (runtime data, not source code)
+Forma.Api/wwwroot/uploads/
