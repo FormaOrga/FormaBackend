@@ -6,4 +6,5 @@
   <Project Path="Forma.Application/Forma.Application.csproj" />
   <Project Path="Forma.Domain/Forma.Domain.csproj" />
   <Project Path="Forma.Infrastructure/Forma.Infrastructure.csproj" />
+  <Project Path="tests/Forma.Tests/Forma.Tests.csproj" Id="89f152e7-9027-4520-96ef-27e03ddf8214" />
 </Solution>
