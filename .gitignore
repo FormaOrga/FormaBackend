@@ -16,3 +16,7 @@ obj/
 
 # User-uploaded files (runtime data, not source code)
 Forma.Api/wwwroot/uploads/
+
+# Local AI Context files (not part of the repository)
+Forma.md
+FormaAI.md
