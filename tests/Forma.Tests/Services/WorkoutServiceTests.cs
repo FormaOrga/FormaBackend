@@ -1,0 +1,178 @@
+﻿using Forma.Application.DTOs.Workout;
+using Forma.Application.Exceptions;
+using Forma.Application.Services;
+using Forma.Domain.Entities;
+using Forma.Domain.Enums;
+using Forma.Domain.Interfaces;
+using NSubstitute; // For mocking dependencies
+
+namespace Forma.Tests.Services;
+
+public class WorkoutServiceTests
+{
+    // Dependencies for the WorkoutService
+    private readonly IWorkoutRepository _workouts = Substitute.For<IWorkoutRepository>();
+    private readonly IExerciseRepository _exercises = Substitute.For<IExerciseRepository>();
+    private readonly WorkoutService _sut;
+
+    public WorkoutServiceTests() => _sut = new WorkoutService(_workouts, _exercises);
+
+    private static SyncWorkoutRequest CreateRequest(Guid exerciseId) => new()
+    {
+        Date = new DateTime(2026, 11, 20),
+        StartTime = new DateTime(2026, 11, 20, 16, 0, 0),
+        EndTime = new DateTime(2026, 11, 20, 17, 0, 0),
+        Notes = "Felt strong",
+        Exercises =
+        {
+            new SyncExerciseRequest
+            {
+                ExerciseId = exerciseId,
+                Order = 1,
+                Sets =
+                    {
+                        new SyncSetRequest { SetNumber = 1, Reps = 12, Weight = 40, SetType = SetType.WarmUp },
+                        new SyncSetRequest { SetNumber = 2, Reps = 8, Weight = 80, SetType = SetType.Normal, RPE = 8.5 }
+                    }
+            }
+        }
+    };
+
+    private static Workout CreateSavedWorkout(Guid userId, Guid exerciseId)
+    {
+        var workoutId = Guid.NewGuid();
+        var exercise = new Exercise { Id = exerciseId, Name = "Barbell Bench Press" };
+
+        return new Workout
+        {
+            Id = workoutId,
+            UserId = userId,
+            Date = new DateTime(2026, 11, 20, 0, 0, 0, DateTimeKind.Utc),
+            StartTime = new DateTime(2026, 11, 20, 16, 0, 0, DateTimeKind.Utc),
+            EndTime = new DateTime(2026, 11, 20, 17, 0, 0, DateTimeKind.Utc),
+            WorkoutExercises = new List<WorkoutExercise>
+            {
+                new ()
+                {
+                    Id = Guid.NewGuid(), WorkoutId = workoutId, ExerciseId = exerciseId, Exercise = exercise, Order = 2,
+                    Sets = new List<Set> { new() { SetNumber = 1, Reps = 10, Weight = 50} }
+                },
+                new()
+                {
+                    Id = Guid.NewGuid(), WorkoutId = workoutId, ExerciseId = exerciseId, Exercise = exercise, Order = 1,
+                    Sets = new List<Set>
+                    {
+                        new() { SetNumber = 2, Reps = 8, Weight = 80 },
+                        new() { SetNumber = 1, Reps = 12, Weight = 40}
+                    }
+                }
+            }
+        };
+    }
+
+    [Fact]
+    public async Task SyncWorkoutAsync_ThrowsNotFound_AndSavesNothing_WhenExerciseDoesNotExist()
+    {
+        var exerciseId = Guid.NewGuid();
+        _exercises.GetByIdAsync(exerciseId).Returns((Exercise?)null);
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            _sut.SyncWorkoutAsync(Guid.NewGuid(), CreateRequest(exerciseId)));
+
+        await _workouts.DidNotReceive().AddAsync(Arg.Any<Workout>());
+        await _workouts.DidNotReceive().SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task SyncWorkoutAsync_SavesWorkoutForTheGivenUser_WhenExercisesExist()
+    {
+        var userId = Guid.NewGuid();
+        var exerciseId = Guid.NewGuid();
+        _exercises.GetByIdAsync(exerciseId).Returns(new Exercise { Id = exerciseId, Name = "Barbell Bench Press" });
+        _workouts.GetByIdWithDetailsAsync(Arg.Any<Guid>()).Returns(CreateSavedWorkout(userId, exerciseId));
+
+        await _sut.SyncWorkoutAsync(userId, CreateRequest(exerciseId));
+
+        await _workouts.Received(1).AddAsync(Arg.Is<Workout>(w =>
+            w.UserId == userId &&
+            w.Date.Kind == DateTimeKind.Utc &&
+            w.StartTime.Kind == DateTimeKind.Utc &&
+            w.WorkoutExercises.Count == 1 &&
+            w.WorkoutExercises.First().ExerciseId == exerciseId &&
+            w.WorkoutExercises.First().Sets.Count == 2));
+        await _workouts.Received(1).SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task SyncWorkoutAsync_ReturnsExercisesAndSetsInOrder()
+    {
+        var userId = Guid.NewGuid();
+        var exerciseId = Guid.NewGuid();
+        _exercises.GetByIdAsync(exerciseId).Returns(new Exercise { Id = exerciseId, Name = "Barbell Bench Press" });
+        _workouts.GetByIdWithDetailsAsync(Arg.Any<Guid>()).Returns(CreateSavedWorkout(userId, exerciseId));
+
+        var result = await _sut.SyncWorkoutAsync(userId, CreateRequest(exerciseId));
+
+        Assert.Equal(new[] { 1, 2 }, result.Exercises.Select(e => e.Order));
+        Assert.Equal(new[] { 1, 2 }, result.Exercises[0].Sets.Select(s => s.SetNumber));
+        Assert.Equal("Barbell Bench Press", result.Exercises[0].ExerciseName);
+        Assert.Equal(60.0, Convert.ToDouble(result.DurationMinutes));
+    }
+
+    // ---------- GetWorkoutByIdAsync ----------
+
+    [Fact]
+    public async Task GetWorkoutByIdAsync_ThrowsNotFound_WhenWorkoutDoesNotExist()
+    {
+        var workoutId = Guid.NewGuid();
+        _workouts.GetByIdWithDetailsAsync(workoutId).Returns((Workout?)null);
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            _sut.GetWorkoutByIdAsync(Guid.NewGuid(), workoutId));
+    }
+
+    [Fact]
+    public async Task GetWorkoutByIdAsync_ThrowsForbidden_WhenWorkoutBelongsToAnotherUser()
+    {
+        var ownerId = Guid.NewGuid();
+        var workout = CreateSavedWorkout(ownerId, Guid.NewGuid());
+        _workouts.GetByIdWithDetailsAsync(workout.Id).Returns(workout);
+
+        // Records current behavior: 403. KI-18 plans to change this to 404.
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            _sut.GetWorkoutByIdAsync(Guid.NewGuid(), workout.Id));
+    }
+
+    [Fact]
+    public async Task GetWorkoutByIdAsync_ReturnsWorkout_WhenUserIsTheOwner()
+    {
+        var ownerId = Guid.NewGuid();
+        var workout = CreateSavedWorkout(ownerId, Guid.NewGuid());
+        _workouts.GetByIdWithDetailsAsync(workout.Id).Returns(workout);
+
+        var result = await _sut.GetWorkoutByIdAsync(ownerId, workout.Id);
+
+        Assert.Equal(workout.Id, result.Id);
+        Assert.Equal(2, result.Exercises.Count);
+    }
+
+    // ---------- GetWorkoutsAsync ----------
+
+    [Fact]
+    public async Task GetWorkoutsAsync_ReturnsSummariesWithCountsAndPaging()
+    {
+        var userId = Guid.NewGuid();
+        var workout = CreateSavedWorkout(userId, Guid.NewGuid()); // 2 exercises, 3 sets in total
+        _workouts.GetByUserIdAsync(userId, 2, 10)
+            .Returns(((IEnumerable<Workout>)new List<Workout> { workout }, 11));
+
+        var result = await _sut.GetWorkoutsAsync(userId, 2, 10);
+
+        var summary = Assert.Single(result.Workouts);
+        Assert.Equal(2, summary.TotalExercises);
+        Assert.Equal(3, summary.TotalSets);
+        Assert.Equal(11, result.TotalCount);
+        Assert.Equal(2, result.Page);
+        Assert.Equal(10, result.PageSize);
+    }
+}
