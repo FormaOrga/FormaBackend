@@ -32,6 +32,7 @@ Dependencies point inward: `Domain` references nothing, `Application` references
 - **File Storage:** Local static file storage (`wwwroot/uploads`), abstracted behind an interface for future cloud storage support
 - **Caching:** `IMemoryCache` for transient OTP storage
 - **API Docs:** OpenAPI + Scalar UI (Development only)
+- **Containers:** Docker (`Dockerfile` + `docker-compose.yml`)
 
 ---
 
@@ -40,7 +41,7 @@ Dependencies point inward: `Domain` references nothing, `Application` references
 ### Prerequisites
 
 - .NET 10 SDK
-- PostgreSQL (expected at `localhost:5432`, database `forma_db`)
+- PostgreSQL (expected at `localhost:5432`, database `forma_db`), or Docker Desktop to run everything in containers (see [Run with Docker](#run-with-docker))
 - A Gmail account with an **app password**, if you want real OTP emails
 
 ### 1. Clone
@@ -81,6 +82,43 @@ dotnet ef database update --project Forma.Infrastructure --startup-project Forma
 ```
 
 The API listens on `https://localhost:7167` and `http://localhost:5106`. The Scalar API reference is available in Development at `https://localhost:7167/scalar/v1`.
+
+### Run with Docker
+
+Docker Desktop must be running ("Engine running"). From the repository root:
+
+```bash
+cp .env.example .env
+# edit .env and set POSTGRES_PASSWORD and JWT_SECRET
+docker compose up --build
+```
+
+On Windows PowerShell, use `copy .env.example .env` instead of `cp`.
+
+The values in `.env`:
+
+- `POSTGRES_PASSWORD`: letters and numbers only, at least 12 characters.
+- `JWT_SECRET`: at least 32 random characters.
+- `EMAIL_SENDER` and `EMAIL_APP_PASSWORD`: optional. Leave them empty unless you want real OTP emails.
+
+The API listens on `http://localhost:8080`, and the Scalar docs are at `http://localhost:8080/scalar/v1`. Notes:
+
+- `.env` is git-ignored. Never commit it. `.env.example` is the template and contains no real values.
+- Compose starts PostgreSQL and the API together, and the API waits until the database is healthy. The database is not published to your machine, so it does not clash with a local PostgreSQL on port 5432.
+- Database data and uploaded files are kept in Docker volumes. `docker compose down` stops everything and keeps the data, and `docker compose down -v` deletes it.
+- If you change `POSTGRES_PASSWORD` after the first run, run `docker compose down -v` once, because PostgreSQL stores the password in its volume when it first starts.
+- Compose runs the API in the Development environment, so it migrates and seeds the database at startup. A real deployment should use Production and apply migrations as a deliberate step.
+
+### Run the tests
+
+```bash
+dotnet test
+```
+
+- `tests/Forma.Tests` contains unit tests (xUnit and NSubstitute). They need no database.
+- `tests/Forma.IntegrationTests` starts the real API against a temporary PostgreSQL container, so **Docker Desktop must be running**. See the README in that folder.
+
+Stop the running API before running the tests, otherwise the build fails because the running app locks its files.
 
 ---
 
@@ -126,7 +164,7 @@ The API listens on `https://localhost:7167` and `http://localhost:5106`. The Sca
 
 ## 🔐 Security Notes
 
-- The JWT secret, database password, and email credentials are kept out of source control via **.NET User Secrets** (local development); `appsettings.json` contains only empty placeholders
+- The JWT secret, database password, and email credentials are kept out of source control via **.NET User Secrets** (local development) or the git-ignored `.env` file (Docker); `appsettings.json` contains only empty placeholders
 - Login error messages are intentionally generic ("Invalid email or password") to avoid leaking which accounts exist
 - OTPs are single-use and stored only in memory (no DB persistence), with a short-lived "verified" flag bridging OTP verification and final registration
 - Known security gaps are tracked in [Forma.md](Forma.md) (for example OTP hardening, a unique email index, refresh tokens, and rate limiting)
@@ -140,8 +178,8 @@ The API listens on `https://localhost:7167` and `http://localhost:5106`. The Sca
 - [ ] `NutritionService` + `MealController`
 - [ ] Refresh token support and OTP hardening
 - [ ] `IAIService` — AI-generated coaching advice based on user training/nutrition data
-- [ ] Automated tests (xUnit + integration tests)
-- [ ] Docker + CI/CD pipeline
+- [ ] More automated tests (unit and integration tests exist; coverage is still small)
+- [ ] CI pipeline (GitHub Actions: build and test on every push)
 
 ---
 
@@ -172,12 +210,21 @@ Forma/
 │   ├── Enums/
 │   └── Interfaces/ (repository interfaces)
 │
-└── Forma.Infrastructure/
-    ├── Email/
-    ├── Persistence/ (DbContext, Migrations, DataSeeder)
-    ├── Repositories/
-    ├── Security/ (BCryptPasswordHasher, JwtTokenGenerator, OtpService)
-    └── Storage/ (LocalFileStorageService)
+├── Forma.Infrastructure/
+│   ├── Email/
+│   ├── Persistence/ (DbContext, Migrations, DataSeeder)
+│   ├── Repositories/
+│   ├── Security/ (BCryptPasswordHasher, JwtTokenGenerator, OtpService)
+│   └── Storage/ (LocalFileStorageService)
+│
+├── tests/
+│   ├── Forma.Tests/ (unit tests)
+│   └── Forma.IntegrationTests/ (API tests with a temporary PostgreSQL container)
+│
+├── Dockerfile
+├── docker-compose.yml
+├── .dockerignore
+└── .env.example
 ```
 
 ---

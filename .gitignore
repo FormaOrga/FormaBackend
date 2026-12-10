@@ -20,3 +20,6 @@ Forma.Api/wwwroot/uploads/
 # Local AI Context files (not part of the repository)
 Forma.md
 FormaAI.md
+
+# Docker secrets
+.env
