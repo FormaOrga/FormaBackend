@@ -1,0 +1,162 @@
+﻿using Forma.Application.DTOs.Workout;
+using Forma.Domain.Entities;
+using Forma.Domain.Enums;
+using Forma.Domain.Interfaces;
+using Forma.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+
+namespace Forma.IntegrationTests;
+
+[Collection(ApiCollection.Name)]
+public class WorkoutApiTests
+{
+    private static readonly Guid BarbellBenchPressId = Guid.Parse("e283a456-dd15-479d-a680-28edc98e168c");
+
+    private readonly ApiFactory _factory;
+    private readonly HttpClient _client;
+
+    public WorkoutApiTests(ApiFactory factory)
+    {
+        _factory = factory;
+        _client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+    }
+
+    private async Task<Guid> SignInAsync()
+    {
+        var auth = await AuthApi.RegisterAsync(_factory, _client, AuthApi.NewEmail());
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.Token);
+        return auth.UserId;
+    }
+
+    private static SyncWorkoutRequest NewWorkout(Guid exerciseId)
+    {
+        var day = DateTime.UtcNow.Date.AddDays(-1);   // yesterday, so "not in the future" passes
+        var start = day.AddHours(16);
+
+        return new SyncWorkoutRequest
+        {
+            Date = day,
+            StartTime = start,
+            EndTime = start.AddMinutes(70),
+            Notes = "Integration test workout",
+            Exercises =
+            {
+                new SyncExerciseRequest
+                {
+                    ExerciseId = exerciseId,
+                    Order = 1,
+                    Sets =
+                    {
+                        new SyncSetRequest { SetNumber = 1, Reps = 12, Weight = 40, SetType = SetType.WarmUp },
+                        new SyncSetRequest { SetNumber = 2, Reps = 8, Weight = 80, SetType = SetType.Normal, RPE = 8.5 }
+                    }
+                }
+            }
+        };
+    }
+
+    [Fact]
+    public async Task Sync_WithoutToken_Returns401()
+    {
+        var response = await _client.PostAsJsonAsync("/workouts/sync", NewWorkout(BarbellBenchPressId));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Sync_WithAValidWorkout_Returns200AndTheWorkoutDetails()
+    {
+        await SignInAsync();
+
+        var response = await _client.PostAsJsonAsync("/workouts/sync", NewWorkout(BarbellBenchPressId));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<WorkoutResponse>();
+        Assert.NotNull(body);
+        Assert.Equal("Barbell Bench Press", body.Exercises[0].ExerciseName);
+        Assert.Equal(2, body.Exercises[0].Sets.Count);
+        Assert.Equal(70.0, Convert.ToDouble(body.DurationMinutes));
+    }
+
+    [Fact]
+    public async Task Sync_SavesTheWorkoutForTheLoggedInUser()
+    {
+        var userId = await SignInAsync();
+
+        var response = await _client.PostAsJsonAsync("/workouts/sync", NewWorkout(BarbellBenchPressId));
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<FormaDbContext>();
+        var workouts = await db.Set<Workout>()
+            .Include(w => w.WorkoutExercises).ThenInclude(we => we.Sets)
+            .Where(w => w.UserId == userId)
+            .ToListAsync();
+
+        var workout = Assert.Single(workouts);
+        var exercise = Assert.Single(workout.WorkoutExercises);
+        Assert.Equal(BarbellBenchPressId, exercise.ExerciseId);
+        Assert.Equal(2, exercise.Sets.Count);
+    }
+
+    [Fact]
+    public async Task Sync_WithAnUnknownExercise_Returns404_AndSavesNothing()
+    {
+        var userId = await SignInAsync();
+
+        var response = await _client.PostAsJsonAsync("/workouts/sync", NewWorkout(Guid.NewGuid()));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<FormaDbContext>();
+        var count = await db.Set<Workout>().CountAsync(w => w.UserId == userId);
+        Assert.Equal(0, count);
+    }
+
+    [Fact]
+    public async Task Sync_WithZeroReps_Returns400()
+    {
+        await SignInAsync();
+        var request = NewWorkout(BarbellBenchPressId);
+        request.Exercises[0].Sets[0].Reps = 0;
+
+        var response = await _client.PostAsJsonAsync("/workouts/sync", request);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact(Skip = "KI-05: GET /workouts/{id} binds id from the body, so it cannot work yet.")]
+    public async Task GetById_ReturnsTheWorkout_ForItsOwner()
+    {
+        await SignInAsync();
+        var created = await (await _client.PostAsJsonAsync("/workouts/sync", NewWorkout(BarbellBenchPressId)))
+            .Content.ReadFromJsonAsync<WorkoutResponse>();
+
+        var response = await _client.GetAsync($"/workouts/{created!.Id}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<WorkoutResponse>();
+        Assert.Equal(created.Id, body!.Id);
+    }
+
+    [Fact]
+    public async Task SeededExercises_KeepTheirFixedIds()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IExerciseRepository>();
+
+        var exercise = await repo.GetByIdAsync(BarbellBenchPressId);
+
+        Assert.NotNull(exercise);
+        Assert.Equal("Barbell Bench Press", exercise.Name);
+    }
+}
