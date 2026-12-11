@@ -146,10 +146,10 @@ Stop the running API before running the tests, otherwise the build fails because
 
 ### Workouts
 
-- `POST /workouts/sync` _(authenticated)_ — creates a workout with its exercises and sets in one request. Every call creates a new workout; it is not idempotent yet
+- `POST /api/workouts/sync` _(authenticated)_ — creates a workout with its exercises and sets in one request. Every call creates a new workout; it is not idempotent yet
 - Set types: Normal, WarmUp, DropSet, SuperSet, FailureSet, Right, Left (the last two are for single-limb sets), plus optional RPE and rest time per set
 - 12 chest exercises are seeded with fixed ids, each mapped to muscles with percentage contributions
-- `GET /workouts/{id}` exists but is currently broken (see [Forma.md](Forma.md), KI-05); listing workouts and listing exercises are not exposed yet
+- `GET /api/workouts/{id}` exists but is currently broken (see [Forma.md](Forma.md), KI-05); listing workouts and listing exercises are not exposed yet
 
 ### Domain Model
 
@@ -173,7 +173,7 @@ Stop the running API before running the tests, otherwise the build fails because
 
 ## 🚧 In Progress / Planned
 
-- [ ] Finish workouts: `GET /exercises`, fix `GET /workouts/{id}`, `GET /workouts`, idempotent sync, update and delete
+- [ ] Finish workouts: `GET /exercises`, fix `GET /api/workouts/{id}`, `GET /api/workouts`, idempotent sync, update and delete
 - [ ] `HydrationController` (expose the existing `HydrationService` through the API)
 - [ ] `NutritionService` + `MealController`
 - [ ] Refresh token support and OTP hardening
@@ -248,10 +248,10 @@ POST /api/auth/login
 
 POST /api/profile/upload-picture   (Authorization: Bearer <token>, form-data: file)
 
-POST /workouts/sync                (Authorization: Bearer <token>)
+POST /api/workouts/sync                (Authorization: Bearer <token>)
 ```
 
-Example `POST /workouts/sync` body, using the seeded "Barbell Bench Press" exercise (there is no endpoint to list exercises yet):
+Example `POST /api/workouts/sync` body, using the seeded "Barbell Bench Press" exercise (there is no endpoint to list exercises yet):
 
 ```json
 {

@@ -52,7 +52,7 @@ Tests that use the factory belong to one xUnit collection (`ApiCollection`), so 
 | `ApiFactory.cs`      | Starts the API and the database container, overrides configuration, swaps in the fake email sender. Also contains `FakeEmailSender` and `ApiCollection`. |
 | `AuthApi.cs`         | Helper that runs the full OTP flow (send OTP, verify, register) and returns a token.                                                                     |
 | `AuthFlowTests.cs`   | Tests for registration, login, and OTP behavior.                                                                                                         |
-| `WorkoutApiTests.cs` | Tests for `POST /workouts/sync` and the seeded exercise ids.                                                                                             |
+| `WorkoutApiTests.cs` | Tests for `POST /api/workouts/sync` and the seeded exercise ids.                                                                                             |
 
 ---
 
@@ -77,7 +77,7 @@ Tests that use the factory belong to one xUnit collection (`ApiCollection`), so 
 
 ### The skipped test
 
-`GetById_ReturnsTheWorkout_ForItsOwner` is marked `Skip` because of a known bug (KI-05 in `Forma.md`): `GET /workouts/{id}` reads the id from the request body, so it cannot work. When the bug is fixed, delete the `Skip` argument, and the test becomes the proof of the fix.
+`GetById_ReturnsTheWorkout_ForItsOwner` is marked `Skip` because of a known bug (KI-05 in `Forma.md`): `GET /api/workouts/{id}` reads the id from the request body, so it cannot work. When the bug is fixed, delete the `Skip` argument, and the test becomes the proof of the fix.
 
 ---
 
