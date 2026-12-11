@@ -66,7 +66,7 @@ public class WorkoutApiTests
     [Fact]
     public async Task Sync_WithoutToken_Returns401()
     {
-        var response = await _client.PostAsJsonAsync("/workouts/sync", NewWorkout(BarbellBenchPressId));
+        var response = await _client.PostAsJsonAsync("/api/workouts/sync", NewWorkout(BarbellBenchPressId));
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -76,7 +76,7 @@ public class WorkoutApiTests
     {
         await SignInAsync();
 
-        var response = await _client.PostAsJsonAsync("/workouts/sync", NewWorkout(BarbellBenchPressId));
+        var response = await _client.PostAsJsonAsync("/api/workouts/sync", NewWorkout(BarbellBenchPressId));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<WorkoutResponse>();
@@ -91,7 +91,7 @@ public class WorkoutApiTests
     {
         var userId = await SignInAsync();
 
-        var response = await _client.PostAsJsonAsync("/workouts/sync", NewWorkout(BarbellBenchPressId));
+        var response = await _client.PostAsJsonAsync("/api/workouts/sync", NewWorkout(BarbellBenchPressId));
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
 
         using var scope = _factory.Services.CreateScope();
@@ -112,7 +112,7 @@ public class WorkoutApiTests
     {
         var userId = await SignInAsync();
 
-        var response = await _client.PostAsJsonAsync("/workouts/sync", NewWorkout(Guid.NewGuid()));
+        var response = await _client.PostAsJsonAsync("/api/workouts/sync", NewWorkout(Guid.NewGuid()));
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
 
@@ -129,19 +129,19 @@ public class WorkoutApiTests
         var request = NewWorkout(BarbellBenchPressId);
         request.Exercises[0].Sets[0].Reps = 0;
 
-        var response = await _client.PostAsJsonAsync("/workouts/sync", request);
+        var response = await _client.PostAsJsonAsync("/api/workouts/sync", request);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    [Fact(Skip = "KI-05: GET /workouts/{id} binds id from the body, so it cannot work yet.")]
+    [Fact(Skip = "KI-05: GET /api/workouts/{id} binds id from the body, so it cannot work yet.")]
     public async Task GetById_ReturnsTheWorkout_ForItsOwner()
     {
         await SignInAsync();
-        var created = await (await _client.PostAsJsonAsync("/workouts/sync", NewWorkout(BarbellBenchPressId)))
+        var created = await (await _client.PostAsJsonAsync("/api/workouts/sync", NewWorkout(BarbellBenchPressId)))
             .Content.ReadFromJsonAsync<WorkoutResponse>();
 
-        var response = await _client.GetAsync($"/workouts/{created!.Id}");
+        var response = await _client.GetAsync($"/api/workouts{created!.Id}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<WorkoutResponse>();

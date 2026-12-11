@@ -8,7 +8,7 @@ using System.Security.Claims;
 namespace Forma.Api.Controllers;
 
 [ApiController]
-[Route("workouts")]
+[Route("api/workouts")]
 [Authorize]
 public class WorkoutController : ControllerBase
 {

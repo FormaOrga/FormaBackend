@@ -110,7 +110,7 @@ public class ErrorResponseTests
     [Fact]
     public async Task MissingToken_ReturnsProblemDetails_With401()
     {
-        var response = await _client.PostAsJsonAsync("/workouts/sync", new { });
+        var response = await _client.PostAsJsonAsync("/api/workouts/sync", new { });
 
         await AssertProblemDetailsAsync(response, HttpStatusCode.Unauthorized);
     }
