@@ -1,6 +1,6 @@
-﻿using System.Net;
-using System.Text.Json;
-using Forma.Application.Exceptions;
+﻿using Forma.Application.Exceptions;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace Forma.Api.Middleware;
 
@@ -8,11 +8,16 @@ public class ExceptionHandlingMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly ILogger<ExceptionHandlingMiddleware> _logger;
+    private readonly IProblemDetailsService _problemDetailsService;
 
-    public ExceptionHandlingMiddleware(RequestDelegate next, ILogger<ExceptionHandlingMiddleware> logger)
+    public ExceptionHandlingMiddleware(
+        RequestDelegate next,
+        ILogger<ExceptionHandlingMiddleware> logger,
+        IProblemDetailsService problemDetailsService)
     {
         _next = next;
         _logger = logger;
+        _problemDetailsService = problemDetailsService;
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -29,28 +34,41 @@ public class ExceptionHandlingMiddleware
 
     private async Task HandleExceptionAsync(HttpContext context, Exception ex)
     {
-        var (statusCode, message) = ex switch
+        var (statusCode, detail) = ex switch
         {
-            ConflictException => (HttpStatusCode.Conflict, ex.Message),
-            UnauthorizedException => (HttpStatusCode.Unauthorized, ex.Message),
-            NotFoundException => (HttpStatusCode.NotFound, ex.Message),
-            ArgumentException => (HttpStatusCode.BadRequest, ex.Message),
-            ForbiddenException => (HttpStatusCode.Forbidden, ex.Message),
-            _ => (HttpStatusCode.InternalServerError, "An unexpected error occurred.")
+            ConflictException => (StatusCodes.Status409Conflict, ex.Message),
+            UnauthorizedException => (StatusCodes.Status401Unauthorized, ex.Message),
+            UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, ex.Message),
+            NotFoundException => (StatusCodes.Status404NotFound, ex.Message),
+            ArgumentException => (StatusCodes.Status400BadRequest, ex.Message),
+            ForbiddenException => (StatusCodes.Status403Forbidden, ex.Message),
+            _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred.")
         };
 
-        if (statusCode == HttpStatusCode.InternalServerError)
+        if (statusCode == StatusCodes.Status500InternalServerError)
             _logger.LogError(ex, "Unhandled exception occurred.");
 
-        context.Response.ContentType = "application/json";
-        context.Response.StatusCode = (int)statusCode;
+        context.Response.StatusCode = statusCode;
 
-        var response = new
+        var written = await _problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
-            statusCode = (int)statusCode,
-            message
-        };
+            HttpContext = context,
+            ProblemDetails = new ProblemDetails { Status = statusCode, Detail = detail }
+        });
 
-        await context.Response.WriteAsync(JsonSerializer.Serialize(response));
+        if (!written)
+        {
+            // The client's Accept header is not supported by the default writer.
+            // Still answer in the same shape.
+            await context.Response.WriteAsJsonAsync(
+                new ProblemDetails
+                {
+                    Status = statusCode,
+                    Title = ReasonPhrases.GetReasonPhrase(statusCode),
+                    Detail = detail
+                },
+                options: null,
+                contentType: "application/problem+json");
+        }
     }
 }
