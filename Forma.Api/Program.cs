@@ -17,6 +17,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using System.Text;
+using Forma.Api.Health;
+using Microsoft.AspNetCore.Cors.Infrastructure;
 
 public partial class Program
 {
@@ -28,6 +30,22 @@ public partial class Program
 
         builder.Services.AddControllers();
         builder.Services.AddProblemDetails();
+        builder.Services.AddHealthChecks()
+            .AddCheck<DatabaseHealthCheck>("database", timeout: TimeSpan.FromSeconds(5));
+
+        builder.Services.AddCors();
+        builder.Services.AddOptions<CorsOptions>().Configure<IConfiguration>((options, configuration) =>
+        {
+            var origins = (configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+                .Where(origin => !string.IsNullOrWhiteSpace(origin))
+                .ToArray();
+
+            // With no origins configured, no browser origin is allowed at all.
+            options.AddDefaultPolicy(policy => policy
+                .WithOrigins(origins)
+                .AllowAnyHeader()
+                .AllowAnyMethod());
+        });
         // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
         builder.Services.AddOpenApi();
 
@@ -89,9 +107,11 @@ public partial class Program
         app.UseMiddleware<ExceptionHandlingMiddleware>();
         app.UseStatusCodePages();
         app.UseStaticFiles();
+        app.UseCors();
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapControllers();
+        app.MapHealthChecks("/health");
 
         using (var scope = app.Services.CreateScope())
         {
