@@ -69,7 +69,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 ["JwtSettings:Audience"] = "FormaClient",
                 ["JwtSettings:ExpiryMinutes"] = "60",
                 ["EmailSettings:SenderEmail"] = "tests@example.com",
-                ["EmailSettings:AppPassword"] = "not-a-real-password"
+                ["EmailSettings:AppPassword"] = "not-a-real-password",
+                ["Cors:AllowedOrigins:0"] = "https://app.example.com"
             });
         });
 
