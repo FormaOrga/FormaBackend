@@ -1,5 +1,7 @@
 # 🧠 Forma — AI-Assisted Fitness Backend API
 
+[![CI](https://github.com/FormaOrga/FormaBackend/actions/workflows/ci.yml/badge.svg)](https://github.com/FormaOrga/FormaBackend/actions/workflows/ci.yml)
+
 Forma is an ASP.NET Core Web API backend for a fitness tracking mobile app (Flutter frontend), built with Clean Architecture. It manages workouts, nutrition, hydration, and user profiles, with planned AI-driven coaching features that reason over a user's training and nutrition history.
 
 > **Status:** early stage. Authentication, profile pictures, and workout creation work. Nutrition and hydration are modeled but not exposed through the API yet. For a detailed, code-verified description of the project and its known issues, see [Forma.md](Forma.md).
@@ -11,7 +13,7 @@ Forma is an ASP.NET Core Web API backend for a fitness tracking mobile app (Flut
 The solution follows **Clean Architecture**, split into four projects:
 
 ```
-Forma.Api             → Controllers, Middleware, Program.cs (Presentation Layer)
+Forma.Api             → Controllers, Middleware, Health checks, Program.cs (Presentation Layer)
 Forma.Application     → Services, DTOs, Validators, Interfaces, Business Logic
 Forma.Domain          → Entities, Enums, Repository Interfaces, Core Business Rules
 Forma.Infrastructure  → EF Core, Repositories, Security, Email, File Storage
@@ -28,11 +30,14 @@ Dependencies point inward: `Domain` references nothing, `Application` references
 - **Authentication:** JWT Bearer tokens
 - **Password Hashing:** BCrypt
 - **Validation:** FluentValidation
+- **Errors:** ProblemDetails (`application/problem+json`) for every error response
 - **Email:** MailKit (Gmail SMTP) for OTP delivery
 - **File Storage:** Local static file storage (`wwwroot/uploads`), abstracted behind an interface for future cloud storage support
 - **Caching:** `IMemoryCache` for transient OTP storage
 - **API Docs:** OpenAPI + Scalar UI (Development only)
 - **Containers:** Docker (`Dockerfile` + `docker-compose.yml`)
+- **Testing:** xUnit, NSubstitute, `WebApplicationFactory`, Testcontainers (PostgreSQL)
+- **CI:** GitHub Actions (build and test on every push and pull request)
 
 ---
 
@@ -83,6 +88,18 @@ dotnet ef database update --project Forma.Infrastructure --startup-project Forma
 
 The API listens on `https://localhost:7167` and `http://localhost:5106`. The Scalar API reference is available in Development at `https://localhost:7167/scalar/v1`.
 
+### 4. CORS (only for web clients)
+
+Mobile apps are not affected by CORS. If a browser-based client (for example Flutter Web) needs to call the API, list its address in `appsettings.json`:
+
+```json
+"Cors": {
+  "AllowedOrigins": [ "http://localhost:3000" ]
+}
+```
+
+By default the list is empty, so no browser origin is allowed. As an environment variable, use `Cors__AllowedOrigins__0=http://localhost:3000`. With Docker Compose, add that variable to the `api` service's `environment` section in `docker-compose.yml`.
+
 ### Run with Docker
 
 Docker Desktop must be running ("Engine running"). From the repository root:
@@ -101,7 +118,7 @@ The values in `.env`:
 - `JWT_SECRET`: at least 32 random characters.
 - `EMAIL_SENDER` and `EMAIL_APP_PASSWORD`: optional. Leave them empty unless you want real OTP emails.
 
-The API listens on `http://localhost:8080`, and the Scalar docs are at `http://localhost:8080/scalar/v1`. Notes:
+The API listens on `http://localhost:8080`, the Scalar docs are at `http://localhost:8080/scalar/v1`, and the health check is at `http://localhost:8080/health`. Notes:
 
 - `.env` is git-ignored. Never commit it. `.env.example` is the template and contains no real values.
 - Compose starts PostgreSQL and the API together, and the API waits until the database is healthy. The database is not published to your machine, so it does not clash with a local PostgreSQL on port 5432.
@@ -118,7 +135,7 @@ dotnet test
 - `tests/Forma.Tests` contains unit tests (xUnit and NSubstitute). They need no database.
 - `tests/Forma.IntegrationTests` starts the real API against a temporary PostgreSQL container, so **Docker Desktop must be running**. See the README in that folder.
 
-Stop the running API before running the tests, otherwise the build fails because the running app locks its files.
+Stop the running API before running the tests, otherwise the build fails because the running app locks its files. GitHub Actions runs the same build and tests on every push and pull request.
 
 ---
 
@@ -134,7 +151,25 @@ Stop the running API before running the tests, otherwise the build fails because
 - Passwords hashed with **BCrypt**, never stored or returned in plain text
 - JWT generation with configurable issuer, audience, secret, and expiry (`JwtSettings:ExpiryMinutes`, default 60)
 - Request validation with **FluentValidation** (registration, login, OTP, and workout requests)
-- Global exception handling middleware maps custom exceptions (`ConflictException`, `UnauthorizedException`, `NotFoundException`, `ForbiddenException`, `ArgumentException`) to proper HTTP status codes
+
+### Error Responses
+
+Every error from every endpoint uses the same ProblemDetails JSON shape. The message is in the `detail` field:
+
+```json
+{
+  "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "Exercise with ID '...' not found.",
+  "traceId": "00-..."
+}
+```
+
+- Validation errors (400) use the same shape plus an `errors` object that lists the invalid fields
+- Custom exceptions (`ConflictException` 409, `UnauthorizedException` 401, `NotFoundException` 404, `ForbiddenException` 403, `ArgumentException` 400) are mapped by a global middleware; `UnauthorizedAccessException` maps to 401
+- Errors with no body of their own, such as a missing token (401) or an unknown URL (404), also get a ProblemDetails body
+- Unexpected errors return 500 with a generic message. The real exception is only logged
 
 ### User Profile
 
@@ -150,6 +185,12 @@ Stop the running API before running the tests, otherwise the build fails because
 - Set types: Normal, WarmUp, DropSet, SuperSet, FailureSet, Right, Left (the last two are for single-limb sets), plus optional RPE and rest time per set
 - 12 chest exercises are seeded with fixed ids, each mapped to muscles with percentage contributions
 - `GET /api/workouts/{id}` exists but is currently broken (see [Forma.md](Forma.md), KI-05); listing workouts and listing exercises are not exposed yet
+
+### Platform
+
+- `GET /health` — returns `200 Healthy` when the API can reach the database, and `503 Unhealthy` when it cannot. It is not under `api/` because it is meant for Docker and hosting services, not for the app
+- All controller routes start with `api/`. A test fails if a new controller breaks this rule
+- CORS is configurable and denies every browser origin by default (see [CORS](#4-cors-only-for-web-clients))
 
 ### Domain Model
 
@@ -167,19 +208,21 @@ Stop the running API before running the tests, otherwise the build fails because
 - The JWT secret, database password, and email credentials are kept out of source control via **.NET User Secrets** (local development) or the git-ignored `.env` file (Docker); `appsettings.json` contains only empty placeholders
 - Login error messages are intentionally generic ("Invalid email or password") to avoid leaking which accounts exist
 - OTPs are single-use and stored only in memory (no DB persistence), with a short-lived "verified" flag bridging OTP verification and final registration
+- Unexpected errors never return exception details to the client
+- CORS allows no browser origin unless one is configured
 - Known security gaps are tracked in [Forma.md](Forma.md) (for example OTP hardening, a unique email index, refresh tokens, and rate limiting)
 
 ---
 
 ## 🚧 In Progress / Planned
 
-- [ ] Finish workouts: `GET /exercises`, fix `GET /api/workouts/{id}`, `GET /api/workouts`, idempotent sync, update and delete
+- [ ] Finish workouts: `GET /api/exercises`, fix `GET /api/workouts/{id}`, `GET /api/workouts`, idempotent sync, update and delete
 - [ ] `HydrationController` (expose the existing `HydrationService` through the API)
 - [ ] `NutritionService` + `MealController`
 - [ ] Refresh token support and OTP hardening
 - [ ] `IAIService` — AI-generated coaching advice based on user training/nutrition data
 - [ ] More automated tests (unit and integration tests exist; coverage is still small)
-- [ ] CI pipeline (GitHub Actions: build and test on every push)
+- [ ] Rate limiting, and a branch rule that requires the CI check before merging
 
 ---
 
@@ -192,6 +235,8 @@ Forma/
 │   │   ├── AuthController.cs
 │   │   ├── ProfileController.cs
 │   │   └── WorkoutController.cs
+│   ├── Health/
+│   │   └── DatabaseHealthCheck.cs
 │   ├── Middleware/
 │   │   └── ExceptionHandlingMiddleware.cs
 │   └── Program.cs
@@ -221,6 +266,7 @@ Forma/
 │   ├── Forma.Tests/ (unit tests)
 │   └── Forma.IntegrationTests/ (API tests with a temporary PostgreSQL container)
 │
+├── .github/workflows/ci.yml
 ├── Dockerfile
 ├── docker-compose.yml
 ├── .dockerignore
@@ -248,7 +294,9 @@ POST /api/auth/login
 
 POST /api/profile/upload-picture   (Authorization: Bearer <token>, form-data: file)
 
-POST /api/workouts/sync                (Authorization: Bearer <token>)
+POST /api/workouts/sync            (Authorization: Bearer <token>)
+
+GET  /health
 ```
 
 Example `POST /api/workouts/sync` body, using the seeded "Barbell Bench Press" exercise (there is no endpoint to list exercises yet):
