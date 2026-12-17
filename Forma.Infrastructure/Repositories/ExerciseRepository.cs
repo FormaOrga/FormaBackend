@@ -1,5 +1,6 @@
 ﻿using Forma.Domain.Interfaces;
 using Forma.Domain.Entities;
+using Forma.Domain.Enums;
 using Forma.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,10 +21,15 @@ public class ExerciseRepository : IExerciseRepository
     public async Task SaveChangesAsync()
         => await _context.SaveChangesAsync();
 
-    public async Task<IEnumerable<Exercise>> GetAllAsync()
-        => await _context.Exercises
-            .Include(e => e.MuscleInvolvements)
-            .ToListAsync();
+    public async Task<IEnumerable<Exercise>> GetAllAsync(Muscle? muscle = null)
+    {        
+        IQueryable<Exercise> query = _context.Exercises.Include(e => e.MuscleInvolvements);
+
+        if (muscle is not null)
+            query = query.Where(e => e.MuscleInvolvements.Any(m => m.Muscle == muscle));
+
+        return await query.OrderBy(e => e.Name).ToListAsync();
+    }
 
     public async Task<Exercise?> GetByIdAsync(Guid id)
         => await _context.Exercises
