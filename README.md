@@ -4,7 +4,7 @@
 
 Forma is an ASP.NET Core Web API backend for a fitness tracking mobile app (Flutter frontend), built with Clean Architecture. It manages workouts, nutrition, hydration, and user profiles, with planned AI-driven coaching features that reason over a user's training and nutrition history.
 
-> **Status:** early stage. Authentication, profile pictures, and workout creation work. Nutrition and hydration are modeled but not exposed through the API yet. For a detailed, code-verified description of the project and its known issues, see [Forma.md](Forma.md).
+> **Status:** early stage. Authentication, profile pictures, the exercise list, and workout creation work. Nutrition and hydration are modeled but not exposed through the API yet. For a detailed, code-verified description of the project and its known issues, see [Forma.md](Forma.md).
 
 ---
 
@@ -179,12 +179,52 @@ Every error from every endpoint uses the same ProblemDetails JSON shape. The mes
 - Re-uploading overwrites the previous picture (filename keyed by `UserId`)
 - Uploaded files are git-ignored (`wwwroot/uploads/`)
 
+### Exercises
+
+- `GET /api/exercises` _(authenticated)_ — returns every exercise with its equipment, difficulty, and the muscles it works (muscle number, muscle name, and percentage contribution). Exercises are sorted by name and each exercise's muscles by contribution. The mobile app uses it to get the exercise ids that `POST /api/workouts/sync` needs
+- Optional filter: `GET /api/exercises?muscle=ClavicularHead` (a muscle name or number) keeps only the exercises that work that muscle, and still returns all of their muscles. An unknown muscle returns a 400 ProblemDetails
+
+```json
+[
+  {
+    "id": "e283a456-dd15-479d-a680-28edc98e168c",
+    "name": "Barbell Bench Press",
+    "equipment": "Barbell",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": 1,
+        "muscleName": "SternocostalHead",
+        "percentageContribution": 60
+      },
+      {
+        "muscle": 2,
+        "muscleName": "AnteriorDelts",
+        "percentageContribution": 15
+      },
+      {
+        "muscle": 0,
+        "muscleName": "ClavicularHead",
+        "percentageContribution": 15
+      },
+      {
+        "muscle": 10,
+        "muscleName": "LateralHeadTriceps",
+        "percentageContribution": 10
+      }
+    ]
+  }
+]
+```
+
+The example shows one of the 12 exercises.
+
 ### Workouts
 
 - `POST /api/workouts/sync` _(authenticated)_ — creates a workout with its exercises and sets in one request. Every call creates a new workout; it is not idempotent yet
 - Set types: Normal, WarmUp, DropSet, SuperSet, FailureSet, Right, Left (the last two are for single-limb sets), plus optional RPE and rest time per set
 - 12 chest exercises are seeded with fixed ids, each mapped to muscles with percentage contributions
-- `GET /api/workouts/{id}` exists but is currently broken (see [Forma.md](Forma.md), KI-05); listing workouts and listing exercises are not exposed yet
+- `GET /api/workouts/{id}` exists but is currently broken (see [Forma.md](Forma.md), KI-05); listing workouts is not exposed yet
 
 ### Platform
 
@@ -216,7 +256,7 @@ Every error from every endpoint uses the same ProblemDetails JSON shape. The mes
 
 ## 🚧 In Progress / Planned
 
-- [ ] Finish workouts: `GET /api/exercises`, fix `GET /api/workouts/{id}`, `GET /api/workouts`, idempotent sync, update and delete
+- [ ] Finish workouts: fix `GET /api/workouts/{id}`, `GET /api/workouts`, idempotent sync, update and delete
 - [ ] `HydrationController` (expose the existing `HydrationService` through the API)
 - [ ] `NutritionService` + `MealController`
 - [ ] Refresh token support and OTP hardening
@@ -233,6 +273,7 @@ Forma/
 ├── Forma.Api/
 │   ├── Controllers/
 │   │   ├── AuthController.cs
+│   │   ├── ExerciseController.cs
 │   │   ├── ProfileController.cs
 │   │   └── WorkoutController.cs
 │   ├── Health/
@@ -294,12 +335,15 @@ POST /api/auth/login
 
 POST /api/profile/upload-picture   (Authorization: Bearer <token>, form-data: file)
 
+GET  /api/exercises                (Authorization: Bearer <token>)
+GET  /api/exercises?muscle=ClavicularHead
+
 POST /api/workouts/sync            (Authorization: Bearer <token>)
 
 GET  /health
 ```
 
-Example `POST /api/workouts/sync` body, using the seeded "Barbell Bench Press" exercise (there is no endpoint to list exercises yet):
+Example `POST /api/workouts/sync` body, using the seeded "Barbell Bench Press" exercise (take exercise ids from `GET /api/exercises`):
 
 ```json
 {
