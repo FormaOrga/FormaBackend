@@ -17,6 +17,14 @@ public class WorkoutController : ControllerBase
 
     private Guid GetCurrentUserId() => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
+    [HttpGet]
+    public async Task<IActionResult> GetWorkouts([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+    {
+        var userId = GetCurrentUserId();
+        var response = await _workoutService.GetWorkoutsAsync(userId, page, pageSize);
+        return Ok(response);
+    }
+
     [HttpPost("sync")]
     public async Task<IActionResult> SyncWorkout([FromBody] SyncWorkoutRequest request)
     {

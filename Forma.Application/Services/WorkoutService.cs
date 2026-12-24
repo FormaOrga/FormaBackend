@@ -3,6 +3,7 @@ using Forma.Application.Exceptions;
 using Forma.Application.Interfaces;
 using Forma.Domain.Entities;
 using Forma.Domain.Interfaces;
+using Forma.Domain.Models;
 
 namespace Forma.Application.Services;
 
@@ -10,6 +11,9 @@ public class WorkoutService : IWorkoutService
 {
     private readonly IWorkoutRepository _workoutRepository;
     private readonly IExerciseRepository _exerciseRepository;
+
+    private const int MaxPageSize = 50;
+    private const int MaxPage = 1_000_000;   // keeps (page - 1) * pageSize inside the int range
 
     public WorkoutService(
         IWorkoutRepository workoutRepository,
@@ -63,6 +67,12 @@ public class WorkoutService : IWorkoutService
 
     public async Task<WorkoutListResponse> GetWorkoutsAsync(Guid userId, int page, int pageSize)
     {
+        if (page < 1 || page > MaxPage)
+            throw new ArgumentException($"Page must be between 1 and {MaxPage}.");
+
+        if (pageSize < 1 || pageSize > MaxPageSize)
+            throw new ArgumentException($"Page size must be between 1 and {MaxPageSize}.");
+
         var (workouts, totalCount) = await _workoutRepository.GetByUserIdAsync(userId, page, pageSize);
 
         return new WorkoutListResponse
@@ -120,7 +130,7 @@ public class WorkoutService : IWorkoutService
             }).ToList()
     };
 
-    private static WorkoutSummaryResponse MapToWorkoutSummaryResponse(Workout workout) => new()
+    private static WorkoutSummaryResponse MapToWorkoutSummaryResponse(WorkoutSummary workout) => new()
     {
         Id = workout.Id,
         Date = workout.Date,
@@ -128,7 +138,7 @@ public class WorkoutService : IWorkoutService
         EndTime = workout.EndTime,
         DurationMinutes = workout.DurationMinutes,
         Notes = workout.Notes,
-        TotalExercises = workout.WorkoutExercises.Count,
-        TotalSets = workout.WorkoutExercises.Sum(we => we.Sets.Count)
+        TotalExercises = workout.TotalExercises,
+        TotalSets = workout.TotalSets
     };
 }

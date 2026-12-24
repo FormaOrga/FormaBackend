@@ -1,5 +1,6 @@
 ﻿using Forma.Domain.Entities;
 using Forma.Domain.Interfaces;
+using Forma.Domain.Models;
 using Forma.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,21 +32,29 @@ public class WorkoutRepository : IWorkoutRepository
             .FirstOrDefaultAsync(w => w.Id == id);
     }
 
-    public async Task<(IEnumerable<Workout> Workouts, int totalCount)> GetByUserIdAsync(
-            Guid userId, int page, int pageSize
-        )
+    public async Task<(IReadOnlyList<WorkoutSummary> Workouts, int TotalCount)> GetByUserIdAsync(
+        Guid userId, int page, int pageSize)
     {
-        var query = _context.Workouts
-            .Where(w => w.UserId == userId)
-            .Include(w => w.WorkoutExercises)
-                .ThenInclude(we => we.Sets)
-            .OrderByDescending(w => w.Date);
+        var query = _context.Workouts.Where(w => w.UserId == userId);
 
         var totalCount = await query.CountAsync();
 
         var workouts = await query
+            .OrderByDescending(w => w.Date)
+            .ThenByDescending(w => w.StartTime)
+            .ThenByDescending(w => w.Id)   // makes the order stable, so paging never repeats or skips a workout
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
+            .Select(w => new WorkoutSummary
+            {
+                Id = w.Id,
+                Date = w.Date,
+                StartTime = w.StartTime,
+                EndTime = w.EndTime,
+                Notes = w.Notes,
+                TotalExercises = w.WorkoutExercises.Count,
+                TotalSets = w.WorkoutExercises.Sum(we => we.Sets.Count)
+            })
             .ToListAsync();
 
         return (workouts, totalCount);

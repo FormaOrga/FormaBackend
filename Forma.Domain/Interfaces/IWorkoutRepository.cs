@@ -1,4 +1,5 @@
 ﻿using Forma.Domain.Entities;
+using Forma.Domain.Models;
 
 namespace Forma.Domain.Interfaces;
 
@@ -8,7 +9,7 @@ public interface IWorkoutRepository
     Task AddAsync(Workout workout);
     Task<Workout?> GetByIdAsync(Guid id);
     Task<Workout?> GetByIdWithDetailsAsync(Guid id);// include WorkoutExercises + Sets
-    Task<(IEnumerable<Workout> Workouts, int totalCount)> GetByUserIdAsync(Guid userId, int page, int pageSize);
+    Task<(IReadOnlyList<WorkoutSummary> Workouts, int TotalCount)> GetByUserIdAsync(Guid userId, int page, int pageSize);
     Task SaveChangesAsync();
 
     // WorkoutExercises
