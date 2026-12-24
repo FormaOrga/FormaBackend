@@ -134,18 +134,55 @@ public class WorkoutApiTests
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    [Fact(Skip = "KI-05: GET /api/workouts/{id} binds id from the body, so it cannot work yet.")]
+    [Fact]
     public async Task GetById_ReturnsTheWorkout_ForItsOwner()
     {
         await SignInAsync();
+        var createResponse = await _client.PostAsJsonAsync("/api/workouts/sync", NewWorkout(BarbellBenchPressId));
+        Assert.True(createResponse.IsSuccessStatusCode, await createResponse.Content.ReadAsStringAsync());
+        var created = await createResponse.Content.ReadFromJsonAsync<WorkoutResponse>();
+
+        var path = $"/api/workouts/{created!.Id}";
+        var response = await _client.GetAsync(path);
+
+        Assert.True(response.StatusCode == HttpStatusCode.OK,
+            $"GET {path} returned {(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
+        var body = await response.Content.ReadFromJsonAsync<WorkoutResponse>();
+        Assert.Equal(created.Id, body!.Id);
+    }
+
+    [Fact]
+    public async Task GetById_WithAnUnknownId_Returns404AsProblemDetails()
+    {
+        await SignInAsync();
+
+        var response = await _client.GetAsync($"/api/workouts/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.StartsWith("application/problem+json", response.Content.Headers.ContentType?.ToString());
+    }
+
+    [Fact]
+    public async Task GetById_WithoutToken_Returns401()
+    {
+        var response = await _client.GetAsync($"/api/workouts/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    // Records current behavior: 403. KI-18 plans to change this to 404.
+    [Fact]
+    public async Task GetById_ForAnotherUsersWorkout_Returns403()
+    {
+        await SignInAsync();   // the owner
         var created = await (await _client.PostAsJsonAsync("/api/workouts/sync", NewWorkout(BarbellBenchPressId)))
             .Content.ReadFromJsonAsync<WorkoutResponse>();
 
-        var response = await _client.GetAsync($"/api/workouts{created!.Id}");
+        await SignInAsync();   // a second user replaces the token
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<WorkoutResponse>();
-        Assert.Equal(created.Id, body!.Id);
+        var response = await _client.GetAsync($"/api/workouts/{created!.Id}");
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
     [Fact]

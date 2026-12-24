@@ -2,7 +2,6 @@
 using Forma.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Org.BouncyCastle.Asn1.Crmf;
 using System.Security.Claims;
 
 namespace Forma.Api.Controllers;
@@ -27,7 +26,7 @@ public class WorkoutController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> GetWorkoutById([FromBody] Guid id)
+    public async Task<IActionResult> GetWorkoutById([FromRoute] Guid id)
     {
         var userId = GetCurrentUserId();
         var response = await _workoutService.GetWorkoutByIdAsync(userId, id);
