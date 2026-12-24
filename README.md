@@ -4,7 +4,7 @@
 
 Forma is an ASP.NET Core Web API backend for a fitness tracking mobile app (Flutter frontend), built with Clean Architecture. It manages workouts, nutrition, hydration, and user profiles, with planned AI-driven coaching features that reason over a user's training and nutrition history.
 
-> **Status:** early stage. Authentication, profile pictures, the exercise list, and workout creation work. Nutrition and hydration are modeled but not exposed through the API yet. For a detailed, code-verified description of the project and its known issues, see [Forma.md](Forma.md).
+> **Status:** early stage. Authentication, profile pictures, the exercise list, and workouts (create, read, list) work. Nutrition and hydration are modeled but not exposed through the API yet. For a detailed, code-verified description of the project and its known issues, see [Forma.md](Forma.md).
 
 ---
 
@@ -224,7 +224,29 @@ The example shows one of the 12 exercises.
 - `POST /api/workouts/sync` _(authenticated)_ — creates a workout with its exercises and sets in one request. Every call creates a new workout; it is not idempotent yet
 - Set types: Normal, WarmUp, DropSet, SuperSet, FailureSet, Right, Left (the last two are for single-limb sets), plus optional RPE and rest time per set
 - 12 chest exercises are seeded with fixed ids, each mapped to muscles with percentage contributions
-- `GET /api/workouts/{id}` exists but is currently broken (see [Forma.md](Forma.md), KI-05); listing workouts is not exposed yet
+- `GET /api/workouts/{id}` _(authenticated)_ — returns one workout with its exercises and sets. An unknown id returns 404. Another user's workout currently returns 403 (see [Forma.md](Forma.md), KI-18)
+- `GET /api/workouts?page=1&pageSize=20` _(authenticated)_ — lists the current user's workouts, newest first, with the number of exercises and sets in each, plus `totalCount`, `page`, `pageSize`, and `totalPages`. `page` must be at least 1 and `pageSize` between 1 and 50 (defaults: 1 and 20), otherwise the response is a 400 ProblemDetails. The counts are calculated by the database, so the sets are never loaded just to count them
+
+```json
+{
+  "workouts": [
+    {
+      "id": "3f2b8c1e-5a64-4d0b-9c7e-1b2a3c4d5e6f",
+      "date": "2026-11-20T00:00:00Z",
+      "startTime": "2026-11-20T16:00:00Z",
+      "endTime": "2026-11-20T17:10:00Z",
+      "durationMinutes": 70,
+      "notes": "Felt strong today",
+      "totalExercises": 1,
+      "totalSets": 2
+    }
+  ],
+  "totalCount": 11,
+  "page": 2,
+  "pageSize": 10,
+  "totalPages": 2
+}
+```
 
 ### Platform
 
@@ -256,7 +278,7 @@ The example shows one of the 12 exercises.
 
 ## 🚧 In Progress / Planned
 
-- [ ] Finish workouts: fix `GET /api/workouts/{id}`, `GET /api/workouts`, idempotent sync, update and delete
+- [ ] Finish workouts: idempotent sync, update and delete
 - [ ] `HydrationController` (expose the existing `HydrationService` through the API)
 - [ ] `NutritionService` + `MealController`
 - [ ] Refresh token support and OTP hardening
@@ -283,7 +305,7 @@ Forma/
 │   └── Program.cs
 │
 ├── Forma.Application/
-│   ├── DTOs/ (Auth, Workout)
+│   ├── DTOs/ (Auth, Exercise, Workout)
 │   ├── Exceptions/
 │   ├── Interfaces/
 │   ├── Services/
@@ -294,7 +316,8 @@ Forma/
 │   ├── Common/ (BaseEntity)
 │   ├── Entities/
 │   ├── Enums/
-│   └── Interfaces/ (repository interfaces)
+│   ├── Interfaces/ (repository interfaces)
+│   └── Models/ (WorkoutSummary)
 │
 ├── Forma.Infrastructure/
 │   ├── Email/
@@ -339,6 +362,8 @@ GET  /api/exercises                (Authorization: Bearer <token>)
 GET  /api/exercises?muscle=ClavicularHead
 
 POST /api/workouts/sync            (Authorization: Bearer <token>)
+GET  /api/workouts/{id}            (Authorization: Bearer <token>)
+GET  /api/workouts?page=1&pageSize=20
 
 GET  /health
 ```

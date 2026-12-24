@@ -4,6 +4,7 @@ using Forma.Application.Services;
 using Forma.Domain.Entities;
 using Forma.Domain.Enums;
 using Forma.Domain.Interfaces;
+using Forma.Domain.Models;
 using NSubstitute; // For mocking dependencies
 
 namespace Forma.Tests.Services;
@@ -159,20 +160,59 @@ public class WorkoutServiceTests
     // ---------- GetWorkoutsAsync ----------
 
     [Fact]
-    public async Task GetWorkoutsAsync_ReturnsSummariesWithCountsAndPaging()
+    public async Task GetWorkoutsAsync_MapsSummariesAndPaging()
     {
         var userId = Guid.NewGuid();
-        var workout = CreateSavedWorkout(userId, Guid.NewGuid()); // 2 exercises, 3 sets in total
+        var summary = new WorkoutSummary
+        {
+            Id = Guid.NewGuid(),
+            Date = new DateTime(2026, 11, 20, 0, 0, 0, DateTimeKind.Utc),
+            StartTime = new DateTime(2026, 11, 20, 16, 0, 0, DateTimeKind.Utc),
+            EndTime = new DateTime(2026, 11, 20, 17, 0, 0, DateTimeKind.Utc),
+            TotalExercises = 2,
+            TotalSets = 3
+        };
         _workouts.GetByUserIdAsync(userId, 2, 10)
-            .Returns(((IEnumerable<Workout>)new List<Workout> { workout }, 11));
+            .Returns(((IReadOnlyList<WorkoutSummary>)new List<WorkoutSummary> { summary }, 11));
 
         var result = await _sut.GetWorkoutsAsync(userId, 2, 10);
 
-        var summary = Assert.Single(result.Workouts);
-        Assert.Equal(2, summary.TotalExercises);
-        Assert.Equal(3, summary.TotalSets);
+        var item = Assert.Single(result.Workouts);
+        Assert.Equal(summary.Id, item.Id);
+        Assert.Equal(2, item.TotalExercises);
+        Assert.Equal(3, item.TotalSets);
+        Assert.Equal(60.0, Convert.ToDouble(item.DurationMinutes));
         Assert.Equal(11, result.TotalCount);
         Assert.Equal(2, result.Page);
         Assert.Equal(10, result.PageSize);
+        Assert.Equal(2, result.TotalPages);   // 11 workouts at 10 per page
+    }
+
+    [Theory]
+    [InlineData(0, 10)]
+    [InlineData(-1, 10)]
+    [InlineData(1, 0)]
+    [InlineData(1, -5)]
+    [InlineData(1, 51)]
+    [InlineData(int.MaxValue, 10)]
+    public async Task GetWorkoutsAsync_ThrowsArgumentException_WhenPagingIsInvalid(int page, int pageSize)
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.GetWorkoutsAsync(Guid.NewGuid(), page, pageSize));
+
+        await _workouts.DidNotReceive().GetByUserIdAsync(Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int>());
+    }
+
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(1, 50)]
+    public async Task GetWorkoutsAsync_AcceptsTheBoundaryValues(int page, int pageSize)
+    {
+        _workouts.GetByUserIdAsync(Arg.Any<Guid>(), page, pageSize)
+            .Returns(((IReadOnlyList<WorkoutSummary>)new List<WorkoutSummary>(), 0));
+
+        var result = await _sut.GetWorkoutsAsync(Guid.NewGuid(), page, pageSize);
+
+        Assert.Empty(result.Workouts);
+        Assert.Equal(0, result.TotalPages);
     }
 }
