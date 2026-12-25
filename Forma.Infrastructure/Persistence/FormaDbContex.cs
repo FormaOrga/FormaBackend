@@ -37,6 +37,10 @@ public class FormaDbContext : DbContext
         modelBuilder.Entity<Workout>()
             .Ignore(w => w.DurationMinutes);
 
+        modelBuilder.Entity<Workout>()
+            .HasIndex(w => new { w.UserId, w.ClientId })
+            .IsUnique();
+
         // Workout -> WorkoutExercise (1:N)
         modelBuilder.Entity<WorkoutExercise>()
             .HasOne(we => we.Workout)

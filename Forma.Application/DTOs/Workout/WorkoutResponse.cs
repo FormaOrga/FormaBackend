@@ -4,6 +4,7 @@ namespace Forma.Application.DTOs.Workout;
 
 public class WorkoutResponse
 {
+    public Guid? ClientId { get; set; }
     public Guid Id { get; set; }
     public DateTime Date { get; set; }
     public DateTime StartTime { get; set; }

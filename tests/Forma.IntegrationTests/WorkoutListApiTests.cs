@@ -38,6 +38,7 @@ public class WorkoutListApiTests
 
         var request = new SyncWorkoutRequest
         {
+            ClientId = Guid.NewGuid(),
             Date = date,
             StartTime = start,
             EndTime = start.AddMinutes(60),

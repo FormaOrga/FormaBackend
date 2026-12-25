@@ -5,7 +5,9 @@ using Forma.Domain.Entities;
 using Forma.Domain.Enums;
 using Forma.Domain.Interfaces;
 using Forma.Domain.Models;
+using Forma.Domain.Exceptions;
 using NSubstitute; // For mocking dependencies
+using NSubstitute.ExceptionExtensions;
 
 namespace Forma.Tests.Services;
 
@@ -20,6 +22,7 @@ public class WorkoutServiceTests
 
     private static SyncWorkoutRequest CreateRequest(Guid exerciseId) => new()
     {
+        ClientId = Guid.NewGuid(),
         Date = new DateTime(2026, 11, 20),
         StartTime = new DateTime(2026, 11, 20, 16, 0, 0),
         EndTime = new DateTime(2026, 11, 20, 17, 0, 0),
@@ -214,5 +217,53 @@ public class WorkoutServiceTests
 
         Assert.Empty(result.Workouts);
         Assert.Equal(0, result.TotalPages);
+    }
+
+    [Fact]
+    public async Task SyncWorkoutAsync_ReturnsTheExistingWorkout_WhenTheClientIdWasAlreadySynced()
+    {
+        var userId = Guid.NewGuid();
+        var exerciseId = Guid.NewGuid();
+        var request = CreateRequest(exerciseId);
+        var existing = CreateSavedWorkout(userId, exerciseId);
+        _workouts.GetByClientIdWithDetailsAsync(userId, request.ClientId).Returns(existing);
+
+        var result = await _sut.SyncWorkoutAsync(userId, request);
+
+        Assert.Equal(existing.Id, result.Id);
+        await _workouts.DidNotReceive().AddAsync(Arg.Any<Workout>());
+        await _workouts.DidNotReceive().SaveChangesAsync();
+        await _exercises.DidNotReceive().GetByIdAsync(Arg.Any<Guid>());
+    }
+
+    [Fact]
+    public async Task SyncWorkoutAsync_StoresTheClientId()
+    {
+        var userId = Guid.NewGuid();
+        var exerciseId = Guid.NewGuid();
+        var request = CreateRequest(exerciseId);
+        _exercises.GetByIdAsync(exerciseId).Returns(new Exercise { Id = exerciseId, Name = "Barbell Bench Press" });
+        _workouts.GetByIdWithDetailsAsync(Arg.Any<Guid>()).Returns(CreateSavedWorkout(userId, exerciseId));
+
+        await _sut.SyncWorkoutAsync(userId, request);
+
+        await _workouts.Received(1).AddAsync(Arg.Is<Workout>(w => w.ClientId == request.ClientId));
+    }
+
+    [Fact]
+    public async Task SyncWorkoutAsync_ReturnsTheWinner_WhenAnIdenticalRequestIsSavedAtTheSameTime()
+    {
+        var userId = Guid.NewGuid();
+        var exerciseId = Guid.NewGuid();
+        var request = CreateRequest(exerciseId);
+        var winner = CreateSavedWorkout(userId, exerciseId);
+        _exercises.GetByIdAsync(exerciseId).Returns(new Exercise { Id = exerciseId, Name = "Barbell Bench Press" });
+        // First check: nothing yet. Second check, after the failed save: the other request's workout.
+        _workouts.GetByClientIdWithDetailsAsync(userId, request.ClientId).Returns((Workout?)null, winner);
+        _workouts.SaveChangesAsync().ThrowsAsync(new DuplicateEntityException("duplicate"));
+
+        var result = await _sut.SyncWorkoutAsync(userId, request);
+
+        Assert.Equal(winner.Id, result.Id);
     }
 }

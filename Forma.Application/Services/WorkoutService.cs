@@ -4,6 +4,7 @@ using Forma.Application.Interfaces;
 using Forma.Domain.Entities;
 using Forma.Domain.Interfaces;
 using Forma.Domain.Models;
+using Forma.Domain.Exceptions;
 
 namespace Forma.Application.Services;
 
@@ -25,6 +26,11 @@ public class WorkoutService : IWorkoutService
 
     public async Task<WorkoutResponse> SyncWorkoutAsync(Guid userId, SyncWorkoutRequest request)
     {
+        // A retry with the same client id gets the workout that was already saved.
+        var existing = await _workoutRepository.GetByClientIdWithDetailsAsync(userId, request.ClientId);
+        if (existing is not null)
+            return MapToWorkoutResponse(existing);
+
         // validate all exercises IDs exist before saving anything
         foreach (var exerciseRequest in request.Exercises)
         {
@@ -36,30 +42,44 @@ public class WorkoutService : IWorkoutService
         var workout = new Workout
         {
             UserId = userId,
+            ClientId = request.ClientId,
             Date = DateTime.SpecifyKind(request.Date, DateTimeKind.Utc),
             StartTime = DateTime.SpecifyKind(request.StartTime, DateTimeKind.Utc),
             EndTime = DateTime.SpecifyKind(request.EndTime, DateTimeKind.Utc),
             Notes = request.Notes,
-            WorkoutExercises = request.Exercises.Select((exerciseRequest, index) =>
+            WorkoutExercises = request.Exercises.Select(exerciseRequest =>
             new WorkoutExercise
             {
                 ExerciseId = exerciseRequest.ExerciseId,
                 Order = exerciseRequest.Order,
-                Sets = exerciseRequest.Sets.Select(SetRequest =>
+                Sets = exerciseRequest.Sets.Select(setRequest =>
                 new Set
                 {
-                    SetNumber = SetRequest.SetNumber,
-                    Reps = SetRequest.Reps,
-                    Weight = SetRequest.Weight,
-                    Type = SetRequest.SetType,
-                    RPE = SetRequest.RPE,
-                    RestSeconds = SetRequest.RestSeconds
+                    SetNumber = setRequest.SetNumber,
+                    Reps = setRequest.Reps,
+                    Weight = setRequest.Weight,
+                    Type = setRequest.SetType,
+                    RPE = setRequest.RPE,
+                    RestSeconds = setRequest.RestSeconds
                 }).ToList()
             }).ToList()
         };
 
         await _workoutRepository.AddAsync(workout);
-        await _workoutRepository.SaveChangesAsync();
+
+        try
+        {
+            await _workoutRepository.SaveChangesAsync();
+        }
+        catch (DuplicateEntityException)
+        {
+            // Two identical requests arrived at the same moment, and the other one was saved first.
+            var winner = await _workoutRepository.GetByClientIdWithDetailsAsync(userId, request.ClientId);
+            if (winner is null)
+                throw;
+
+            return MapToWorkoutResponse(winner);
+        }
 
         var saved = await _workoutRepository.GetByIdWithDetailsAsync(workout.Id);
         return MapToWorkoutResponse(saved!);
@@ -102,6 +122,7 @@ public class WorkoutService : IWorkoutService
     private static WorkoutResponse MapToWorkoutResponse(Workout workout) => new()
     {
         Id = workout.Id,
+        ClientId = workout.ClientId,
         Date = workout.Date,
         StartTime = workout.StartTime,
         EndTime = workout.EndTime,
