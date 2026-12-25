@@ -19,4 +19,5 @@ public interface IWorkoutRepository
     // Sets
     Task AddSetAsync(Set set);
     Task<int> GetSetCountAsync(Guid workoutExerciseId); // used to auto-assign SetNumber
+    Task<Workout?> GetByClientIdWithDetailsAsync(Guid userId, Guid clientId);
 }

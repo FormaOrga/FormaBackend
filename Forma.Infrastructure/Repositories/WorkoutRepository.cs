@@ -1,8 +1,10 @@
 ﻿using Forma.Domain.Entities;
 using Forma.Domain.Interfaces;
 using Forma.Domain.Models;
+using Forma.Domain.Exceptions;
 using Forma.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Forma.Infrastructure.Repositories;
 
@@ -11,6 +13,16 @@ public class WorkoutRepository : IWorkoutRepository
     private readonly FormaDbContext _context;
 
     public WorkoutRepository(FormaDbContext context) => _context = context;
+
+    public async Task<Workout?> GetByClientIdWithDetailsAsync(Guid userId, Guid clientId)
+    {
+        return await _context.Workouts
+            .Include(w => w.WorkoutExercises)
+                .ThenInclude(we => we.Exercise)
+            .Include(w => w.WorkoutExercises)
+                .ThenInclude(we => we.Sets)
+            .FirstOrDefaultAsync(w => w.UserId == userId && w.ClientId == clientId);
+    }
 
     public async Task AddAsync(Workout workout)
     {
@@ -62,7 +74,16 @@ public class WorkoutRepository : IWorkoutRepository
 
     public async Task SaveChangesAsync()
     {
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // Forget the workout that failed to save, so the context can be used for a new query.
+            _context.ChangeTracker.Clear();
+            throw new DuplicateEntityException("A workout with this client id already exists.", ex);
+        }
     }
 
     public async Task AddWorkoutExerciseAsync(WorkoutExercise workoutExercies)

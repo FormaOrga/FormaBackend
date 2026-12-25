@@ -7,6 +7,10 @@ public class SyncWorkoutRequestValidator : AbstractValidator<SyncWorkoutRequest>
 {
     public SyncWorkoutRequestValidator()
     {
+        RuleFor(x => x.ClientId)
+            .NotEmpty()
+            .WithMessage("Client id is required.");
+
         RuleFor(x => x.Date)
             .NotEmpty()
             .WithMessage("Workout date is required.")
