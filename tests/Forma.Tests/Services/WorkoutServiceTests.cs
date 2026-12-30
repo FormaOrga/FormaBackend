@@ -78,7 +78,7 @@ public class WorkoutServiceTests
     public async Task SyncWorkoutAsync_ThrowsNotFound_AndSavesNothing_WhenExerciseDoesNotExist()
     {
         var exerciseId = Guid.NewGuid();
-        _exercises.GetByIdAsync(exerciseId).Returns((Exercise?)null);
+        _exercises.GetExistingIdsAsync(Arg.Any<IEnumerable<Guid>>()).Returns(new HashSet<Guid>());
 
         await Assert.ThrowsAsync<NotFoundException>(() =>
             _sut.SyncWorkoutAsync(Guid.NewGuid(), CreateRequest(exerciseId)));
@@ -92,7 +92,7 @@ public class WorkoutServiceTests
     {
         var userId = Guid.NewGuid();
         var exerciseId = Guid.NewGuid();
-        _exercises.GetByIdAsync(exerciseId).Returns(new Exercise { Id = exerciseId, Name = "Barbell Bench Press" });
+        _exercises.GetExistingIdsAsync(Arg.Any<IEnumerable<Guid>>()).Returns(new HashSet<Guid> { exerciseId });
         _workouts.GetByIdWithDetailsAsync(Arg.Any<Guid>()).Returns(CreateSavedWorkout(userId, exerciseId));
 
         await _sut.SyncWorkoutAsync(userId, CreateRequest(exerciseId));
@@ -112,7 +112,7 @@ public class WorkoutServiceTests
     {
         var userId = Guid.NewGuid();
         var exerciseId = Guid.NewGuid();
-        _exercises.GetByIdAsync(exerciseId).Returns(new Exercise { Id = exerciseId, Name = "Barbell Bench Press" });
+        _exercises.GetExistingIdsAsync(Arg.Any<IEnumerable<Guid>>()).Returns(new HashSet<Guid> { exerciseId });
         _workouts.GetByIdWithDetailsAsync(Arg.Any<Guid>()).Returns(CreateSavedWorkout(userId, exerciseId));
 
         var result = await _sut.SyncWorkoutAsync(userId, CreateRequest(exerciseId));
@@ -233,7 +233,7 @@ public class WorkoutServiceTests
         Assert.Equal(existing.Id, result.Id);
         await _workouts.DidNotReceive().AddAsync(Arg.Any<Workout>());
         await _workouts.DidNotReceive().SaveChangesAsync();
-        await _exercises.DidNotReceive().GetByIdAsync(Arg.Any<Guid>());
+        await _exercises.DidNotReceive().GetExistingIdsAsync(Arg.Any<IEnumerable<Guid>>());
     }
 
     [Fact]
@@ -242,7 +242,7 @@ public class WorkoutServiceTests
         var userId = Guid.NewGuid();
         var exerciseId = Guid.NewGuid();
         var request = CreateRequest(exerciseId);
-        _exercises.GetByIdAsync(exerciseId).Returns(new Exercise { Id = exerciseId, Name = "Barbell Bench Press" });
+        _exercises.GetExistingIdsAsync(Arg.Any<IEnumerable<Guid>>()).Returns(new HashSet<Guid> { exerciseId });
         _workouts.GetByIdWithDetailsAsync(Arg.Any<Guid>()).Returns(CreateSavedWorkout(userId, exerciseId));
 
         await _sut.SyncWorkoutAsync(userId, request);
@@ -257,7 +257,7 @@ public class WorkoutServiceTests
         var exerciseId = Guid.NewGuid();
         var request = CreateRequest(exerciseId);
         var winner = CreateSavedWorkout(userId, exerciseId);
-        _exercises.GetByIdAsync(exerciseId).Returns(new Exercise { Id = exerciseId, Name = "Barbell Bench Press" });
+        _exercises.GetExistingIdsAsync(Arg.Any<IEnumerable<Guid>>()).Returns(new HashSet<Guid> { exerciseId });
         // First check: nothing yet. Second check, after the failed save: the other request's workout.
         _workouts.GetByClientIdWithDetailsAsync(userId, request.ClientId).Returns((Workout?)null, winner);
         _workouts.SaveChangesAsync().ThrowsAsync(new DuplicateEntityException("duplicate"));
@@ -265,5 +265,45 @@ public class WorkoutServiceTests
         var result = await _sut.SyncWorkoutAsync(userId, request);
 
         Assert.Equal(winner.Id, result.Id);
+    }
+
+    [Fact]
+    public async Task SyncWorkoutAsync_LooksUpAllExercisesWithOneQuery()
+    {
+        var userId = Guid.NewGuid();
+        var exerciseIds = Enumerable.Range(0, 10).Select(_ => Guid.NewGuid()).ToList();
+        var request = CreateRequest(exerciseIds[0]);
+        request.Exercises.Clear();
+        for (var i = 0; i < exerciseIds.Count; i++)
+        {
+            var exercise = new SyncExerciseRequest { ExerciseId = exerciseIds[i], Order = i + 1 };
+            exercise.Sets.Add(new SyncSetRequest { SetNumber = 1, Reps = 10, Weight = 50 });
+            request.Exercises.Add(exercise);
+        }
+        _exercises.GetExistingIdsAsync(Arg.Any<IEnumerable<Guid>>()).Returns(exerciseIds.ToHashSet());
+        _workouts.GetByIdWithDetailsAsync(Arg.Any<Guid>()).Returns(CreateSavedWorkout(userId, exerciseIds[0]));
+
+        await _sut.SyncWorkoutAsync(userId, request);
+
+        await _exercises.Received(1).GetExistingIdsAsync(Arg.Any<IEnumerable<Guid>>());
+        await _exercises.DidNotReceive().GetByIdAsync(Arg.Any<Guid>());
+    }
+
+    [Fact]
+    public async Task SyncWorkoutAsync_NamesEveryMissingExercise_WhenSeveralDoNotExist()
+    {
+        var missingA = Guid.NewGuid();
+        var missingB = Guid.NewGuid();
+        var request = CreateRequest(missingA);
+        var second = new SyncExerciseRequest { ExerciseId = missingB, Order = 2 };
+        second.Sets.Add(new SyncSetRequest { SetNumber = 1, Reps = 10, Weight = 50 });
+        request.Exercises.Add(second);
+        _exercises.GetExistingIdsAsync(Arg.Any<IEnumerable<Guid>>()).Returns(new HashSet<Guid>());
+
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _sut.SyncWorkoutAsync(Guid.NewGuid(), request));
+
+        Assert.Contains(missingA.ToString(), ex.Message);
+        Assert.Contains(missingB.ToString(), ex.Message);
+        await _workouts.DidNotReceive().AddAsync(Arg.Any<Workout>());
     }
 }

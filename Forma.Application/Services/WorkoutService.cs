@@ -32,12 +32,16 @@ public class WorkoutService : IWorkoutService
             return MapToWorkoutResponse(existing);
 
         // validate all exercises IDs exist before saving anything
-        foreach (var exerciseRequest in request.Exercises)
-        {
-            var exercise = await _exerciseRepository.GetByIdAsync(exerciseRequest.ExerciseId);
-            if (exercise is null)
-                throw new NotFoundException($"Exercise with ID '{exerciseRequest.ExerciseId}' not found.");
-        }
+        // One query for all exercises, instead of one per exercise.
+        var requestedIds = request.Exercises.Select(e => e.ExerciseId).Distinct().ToList();
+        var existingIds = await _exerciseRepository.GetExistingIdsAsync(requestedIds);
+        var missingIds = requestedIds.Where(id => !existingIds.Contains(id)).ToList();
+
+        if (missingIds.Count == 1)
+            throw new NotFoundException($"Exercise with ID '{missingIds[0]}' not found.");
+
+        if (missingIds.Count > 1)
+            throw new NotFoundException($"Exercises not found: {string.Join(", ", missingIds.Select(id => $"'{id}'"))}.");
 
         var workout = new Workout
         {
