@@ -35,4 +35,16 @@ public class ExerciseRepository : IExerciseRepository
         => await _context.Exercises
             .Include(e => e.MuscleInvolvements)
             .FirstOrDefaultAsync(e => e.Id == id);
+
+    public async Task<HashSet<Guid>> GetExistingIdsAsync(IEnumerable<Guid> ids)
+    {
+        var wanted = ids.Distinct().ToList();
+
+        var existing = await _context.Exercises
+            .Where(e => wanted.Contains(e.Id))
+            .Select(e => e.Id)
+            .ToListAsync();
+
+        return existing.ToHashSet();
+    }
 }

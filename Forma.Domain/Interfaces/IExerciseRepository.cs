@@ -10,4 +10,5 @@ public interface IExerciseRepository
     Task SaveChangesAsync();
     Task<IEnumerable<Exercise>> GetAllAsync(Muscle? muscle = null);
     Task<Exercise?> GetByIdAsync(Guid id);
+    Task<HashSet<Guid>> GetExistingIdsAsync(IEnumerable<Guid> ids);
 }
