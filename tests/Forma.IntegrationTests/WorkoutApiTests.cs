@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace Forma.IntegrationTests;
 
@@ -171,19 +172,66 @@ public class WorkoutApiTests
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    // Records current behavior: 403. KI-18 plans to change this to 404.
     [Fact]
-    public async Task GetById_ForAnotherUsersWorkout_Returns403()
+    public async Task GetById_ForAnotherUsersWorkout_Returns404()
     {
         await SignInAsync();   // the owner
         var created = await (await _client.PostAsJsonAsync("/api/workouts/sync", NewWorkout(BarbellBenchPressId)))
             .Content.ReadFromJsonAsync<WorkoutResponse>();
 
-        await SignInAsync();   // a second user replaces the token
+        await SignInAsync();   // a stranger takes over the client
 
         var response = await _client.GetAsync($"/api/workouts/{created!.Id}");
 
-        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    // The test from the work item: both cases must look the same to the caller.
+    [Fact]
+    public async Task GetById_ForAnotherUsersWorkout_LooksIdenticalToAMissingWorkout()
+    {
+        await SignInAsync();   // the owner
+        var created = await (await _client.PostAsJsonAsync("/api/workouts/sync", NewWorkout(BarbellBenchPressId)))
+            .Content.ReadFromJsonAsync<WorkoutResponse>();
+
+        await SignInAsync();   // a stranger takes over the client
+
+        var anotherUsersWorkout = await _client.GetAsync($"/api/workouts/{created!.Id}");
+        var missingWorkout = await _client.GetAsync($"/api/workouts/{Guid.NewGuid()}");
+
+        Assert.Equal(HttpStatusCode.NotFound, missingWorkout.StatusCode);
+        Assert.Equal(await DescribeAsync(missingWorkout), await DescribeAsync(anotherUsersWorkout));
+    }
+
+    [Fact]
+    public async Task GetById_TheOwnerStillGetsTheirWorkout_AfterAStrangerTriedToRead()
+    {
+        await SignInAsync();   // the owner
+        var created = await (await _client.PostAsJsonAsync("/api/workouts/sync", NewWorkout(BarbellBenchPressId)))
+            .Content.ReadFromJsonAsync<WorkoutResponse>();
+        var ownerToken = _client.DefaultRequestHeaders.Authorization;
+
+        await SignInAsync();   // a stranger tries and fails
+        await _client.GetAsync($"/api/workouts/{created!.Id}");
+
+        _client.DefaultRequestHeaders.Authorization = ownerToken;
+        var response = await _client.GetAsync($"/api/workouts/{created.Id}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    // Everything in the response except the trace id, which is different on every request by design.
+    private static async Task<Dictionary<string, string>> DescribeAsync(HttpResponseMessage response)
+    {
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+
+        var fields = doc.RootElement.EnumerateObject()
+            .Where(property => property.Name != "traceId")
+            .ToDictionary(property => property.Name, property => property.Value.GetRawText());
+
+        fields["httpStatus"] = ((int)response.StatusCode).ToString();
+        fields["contentType"] = response.Content.Headers.ContentType?.ToString() ?? "";
+        return fields;
     }
 
     [Fact]

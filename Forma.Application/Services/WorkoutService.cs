@@ -108,18 +108,17 @@ public class WorkoutService : IWorkoutService
         };
     }
 
-    public async Task<WorkoutResponse> GetWorkoutByIdAsync(Guid userId, Guid workoutId)
-    {
-        var workout = await _workoutRepository.GetByIdWithDetailsAsync(workoutId);
+public async Task<WorkoutResponse> GetWorkoutByIdAsync(Guid userId, Guid workoutId)
+{
+    var workout = await _workoutRepository.GetByIdWithDetailsAsync(workoutId);
 
-        if (workout is null)
-            throw new NotFoundException("Workout not found.");
+    // Someone else's workout gets exactly the same answer as a missing one,
+    // so nobody can find out which workout ids exist.
+    if (workout is null || workout.UserId != userId)
+        throw new NotFoundException("Workout not found.");
 
-        if (workout.UserId != userId)
-            throw new ForbiddenException("You do not have access to this workout.");
-
-        return MapToWorkoutResponse(workout);
-    }
+    return MapToWorkoutResponse(workout);
+}
 
     // mappers
 

@@ -136,15 +136,31 @@ public class WorkoutServiceTests
     }
 
     [Fact]
-    public async Task GetWorkoutByIdAsync_ThrowsForbidden_WhenWorkoutBelongsToAnotherUser()
+    public async Task GetWorkoutByIdAsync_ThrowsNotFound_WhenWorkoutBelongsToAnotherUser()
     {
         var ownerId = Guid.NewGuid();
         var workout = CreateSavedWorkout(ownerId, Guid.NewGuid());
         _workouts.GetByIdWithDetailsAsync(workout.Id).Returns(workout);
 
-        // Records current behavior: 403. KI-18 plans to change this to 404.
-        await Assert.ThrowsAsync<ForbiddenException>(() =>
+        await Assert.ThrowsAsync<NotFoundException>(() =>
             _sut.GetWorkoutByIdAsync(Guid.NewGuid(), workout.Id));
+    }
+
+    [Fact]
+    public async Task GetWorkoutByIdAsync_GivesTheSameMessage_ForAMissingWorkoutAndAnotherUsersWorkout()
+    {
+        var workout = CreateSavedWorkout(Guid.NewGuid(), Guid.NewGuid());
+        var missingId = Guid.NewGuid();
+        _workouts.GetByIdWithDetailsAsync(workout.Id).Returns(workout);
+        _workouts.GetByIdWithDetailsAsync(missingId).Returns((Workout?)null);
+        var stranger = Guid.NewGuid();
+
+        var forAnotherUsersWorkout = await Assert.ThrowsAsync<NotFoundException>(() =>
+            _sut.GetWorkoutByIdAsync(stranger, workout.Id));
+        var forAMissingWorkout = await Assert.ThrowsAsync<NotFoundException>(() =>
+            _sut.GetWorkoutByIdAsync(stranger, missingId));
+
+        Assert.Equal(forAMissingWorkout.Message, forAnotherUsersWorkout.Message);
     }
 
     [Fact]
