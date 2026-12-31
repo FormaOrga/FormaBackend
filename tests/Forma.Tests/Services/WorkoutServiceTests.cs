@@ -322,4 +322,103 @@ public class WorkoutServiceTests
         Assert.Contains(missingB.ToString(), ex.Message);
         await _workouts.DidNotReceive().AddAsync(Arg.Any<Workout>());
     }
+
+    private static UpdateWorkoutRequest CreateUpdateRequest(params Guid[] exerciseIds)
+    {
+        var request = new UpdateWorkoutRequest
+        {
+            Date = new DateTime(2026, 11, 21),
+            StartTime = new DateTime(2026, 11, 21, 9, 0, 0),
+            EndTime = new DateTime(2026, 11, 21, 10, 30, 0),
+            Notes = "Changed notes"
+        };
+
+        for (var i = 0; i < exerciseIds.Length; i++)
+        {
+            var exercise = new SyncExerciseRequest { ExerciseId = exerciseIds[i], Order = i + 1 };
+            exercise.Sets.Add(new SyncSetRequest { SetNumber = 1, Reps = 5, Weight = 100 });
+            request.Exercises.Add(exercise);
+        }
+
+        return request;
+    }
+
+    [Fact]
+    public async Task UpdateWorkoutAsync_ReplacesTheDataOfTheOwnersWorkout()
+    {
+        var userId = Guid.NewGuid();
+        var exerciseId = Guid.NewGuid();
+        var workout = CreateSavedWorkout(userId, exerciseId);      // 2 exercises, 3 sets
+        var reloaded = CreateSavedWorkout(userId, exerciseId);     // what the repository returns after the save
+        reloaded.Id = workout.Id;
+        _workouts.GetByIdWithDetailsAsync(workout.Id).Returns(workout, reloaded);
+        _exercises.GetExistingIdsAsync(Arg.Any<IEnumerable<Guid>>()).Returns(new HashSet<Guid> { exerciseId });
+        var oldExercises = workout.WorkoutExercises.ToList();
+
+        var result = await _sut.UpdateWorkoutAsync(userId, workout.Id, CreateUpdateRequest(exerciseId));
+
+        Assert.Equal(workout.Id, result.Id);
+        Assert.Equal("Changed notes", workout.Notes);
+        Assert.Equal(DateTimeKind.Utc, workout.Date.Kind);
+        Assert.Equal(DateTimeKind.Utc, workout.StartTime.Kind);
+        Assert.Equal(90.0, Convert.ToDouble(workout.DurationMinutes));
+        Assert.NotNull(workout.UpdatedAt);
+
+        var newExercise = Assert.Single(workout.WorkoutExercises);
+        Assert.Equal(exerciseId, newExercise.ExerciseId);
+        Assert.DoesNotContain(newExercise, oldExercises);
+
+        _workouts.Received(1).RemoveWorkoutExercises(
+            Arg.Is<IEnumerable<WorkoutExercise>>(items => items.Count() == 2));
+        await _workouts.Received(1).SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task UpdateWorkoutAsync_ThrowsNotFound_AndChangesNothing_WhenTheWorkoutBelongsToAnotherUser()
+    {
+        var workout = CreateSavedWorkout(Guid.NewGuid(), Guid.NewGuid());
+        workout.Notes = "Original";
+        _workouts.GetByIdWithDetailsAsync(workout.Id).Returns(workout);
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            _sut.UpdateWorkoutAsync(Guid.NewGuid(), workout.Id, CreateUpdateRequest(Guid.NewGuid())));
+
+        Assert.Equal("Original", workout.Notes);
+        Assert.Equal(2, workout.WorkoutExercises.Count);
+        _workouts.DidNotReceive().RemoveWorkoutExercises(Arg.Any<IEnumerable<WorkoutExercise>>());
+        await _workouts.DidNotReceive().SaveChangesAsync();
+        await _exercises.DidNotReceive().GetExistingIdsAsync(Arg.Any<IEnumerable<Guid>>());
+    }
+
+    [Fact]
+    public async Task UpdateWorkoutAsync_ThrowsNotFound_WhenTheWorkoutDoesNotExist()
+    {
+        var workoutId = Guid.NewGuid();
+        _workouts.GetByIdWithDetailsAsync(workoutId).Returns((Workout?)null);
+
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            _sut.UpdateWorkoutAsync(Guid.NewGuid(), workoutId, CreateUpdateRequest(Guid.NewGuid())));
+
+        await _workouts.DidNotReceive().SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task UpdateWorkoutAsync_ThrowsNotFound_AndChangesNothing_WhenAnExerciseDoesNotExist()
+    {
+        var userId = Guid.NewGuid();
+        var workout = CreateSavedWorkout(userId, Guid.NewGuid());
+        workout.Notes = "Original";
+        var unknownExercise = Guid.NewGuid();
+        _workouts.GetByIdWithDetailsAsync(workout.Id).Returns(workout);
+        _exercises.GetExistingIdsAsync(Arg.Any<IEnumerable<Guid>>()).Returns(new HashSet<Guid>());
+
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() =>
+            _sut.UpdateWorkoutAsync(userId, workout.Id, CreateUpdateRequest(unknownExercise)));
+
+        Assert.Contains(unknownExercise.ToString(), ex.Message);
+        Assert.Equal("Original", workout.Notes);
+        Assert.Equal(2, workout.WorkoutExercises.Count);
+        _workouts.DidNotReceive().RemoveWorkoutExercises(Arg.Any<IEnumerable<WorkoutExercise>>());
+        await _workouts.DidNotReceive().SaveChangesAsync();
+    }
 }

@@ -107,4 +107,10 @@ public class WorkoutRepository : IWorkoutRepository
         return await _context.Sets
             .CountAsync(s => s.WorkoutExerciseId == workoutExerciseId);
     }
+
+    public void RemoveWorkoutExercises(IEnumerable<WorkoutExercise> workoutExercises)
+    {
+        // Their sets are deleted with them (cascade).
+        _context.WorkoutExercises.RemoveRange(workoutExercises);
+    }
 }

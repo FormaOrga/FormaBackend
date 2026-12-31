@@ -31,42 +31,17 @@ public class WorkoutService : IWorkoutService
         if (existing is not null)
             return MapToWorkoutResponse(existing);
 
-        // validate all exercises IDs exist before saving anything
-        // One query for all exercises, instead of one per exercise.
-        var requestedIds = request.Exercises.Select(e => e.ExerciseId).Distinct().ToList();
-        var existingIds = await _exerciseRepository.GetExistingIdsAsync(requestedIds);
-        var missingIds = requestedIds.Where(id => !existingIds.Contains(id)).ToList();
-
-        if (missingIds.Count == 1)
-            throw new NotFoundException($"Exercise with ID '{missingIds[0]}' not found.");
-
-        if (missingIds.Count > 1)
-            throw new NotFoundException($"Exercises not found: {string.Join(", ", missingIds.Select(id => $"'{id}'"))}.");
+        await EnsureExercisesExistAsync(request.Exercises);
 
         var workout = new Workout
         {
             UserId = userId,
             ClientId = request.ClientId,
-            Date = DateTime.SpecifyKind(request.Date, DateTimeKind.Utc),
-            StartTime = DateTime.SpecifyKind(request.StartTime, DateTimeKind.Utc),
-            EndTime = DateTime.SpecifyKind(request.EndTime, DateTimeKind.Utc),
+            Date = AsUtc(request.Date),
+            StartTime = AsUtc(request.StartTime),
+            EndTime = AsUtc(request.EndTime),
             Notes = request.Notes,
-            WorkoutExercises = request.Exercises.Select(exerciseRequest =>
-            new WorkoutExercise
-            {
-                ExerciseId = exerciseRequest.ExerciseId,
-                Order = exerciseRequest.Order,
-                Sets = exerciseRequest.Sets.Select(setRequest =>
-                new Set
-                {
-                    SetNumber = setRequest.SetNumber,
-                    Reps = setRequest.Reps,
-                    Weight = setRequest.Weight,
-                    Type = setRequest.SetType,
-                    RPE = setRequest.RPE,
-                    RestSeconds = setRequest.RestSeconds
-                }).ToList()
-            }).ToList()
+            WorkoutExercises = BuildWorkoutExercises(request.Exercises)
         };
 
         await _workoutRepository.AddAsync(workout);
@@ -88,6 +63,67 @@ public class WorkoutService : IWorkoutService
         var saved = await _workoutRepository.GetByIdWithDetailsAsync(workout.Id);
         return MapToWorkoutResponse(saved!);
     }
+
+    public async Task<WorkoutResponse> UpdateWorkoutAsync(Guid userId, Guid workoutId, UpdateWorkoutRequest request)
+    {
+        var workout = await _workoutRepository.GetByIdWithDetailsAsync(workoutId);
+
+        // Someone else's workout gets the same answer as a missing one (KI-18).
+        if (workout is null || workout.UserId != userId)
+            throw new NotFoundException("Workout not found.");
+
+        // Check everything before changing anything, so a bad request leaves the workout untouched.
+        await EnsureExercisesExistAsync(request.Exercises);
+
+        // Replace the exercises and sets. ToList() takes a snapshot of the old ones before the collection is cleared.
+        _workoutRepository.RemoveWorkoutExercises(workout.WorkoutExercises.ToList());
+        workout.WorkoutExercises.Clear();
+        foreach (var workoutExercise in BuildWorkoutExercises(request.Exercises))
+            workout.WorkoutExercises.Add(workoutExercise);
+
+        workout.Date = AsUtc(request.Date);
+        workout.StartTime = AsUtc(request.StartTime);
+        workout.EndTime = AsUtc(request.EndTime);
+        workout.Notes = request.Notes;
+        workout.UpdatedAt = DateTime.UtcNow;
+
+        await _workoutRepository.SaveChangesAsync();
+
+        var saved = await _workoutRepository.GetByIdWithDetailsAsync(workout.Id);
+        return MapToWorkoutResponse(saved!);
+    }
+
+    // One query for all exercises, instead of one per exercise (KI-10).
+    private async Task EnsureExercisesExistAsync(IEnumerable<SyncExerciseRequest> exercises)
+    {
+        var requestedIds = exercises.Select(e => e.ExerciseId).Distinct().ToList();
+        var existingIds = await _exerciseRepository.GetExistingIdsAsync(requestedIds);
+        var missingIds = requestedIds.Where(id => !existingIds.Contains(id)).ToList();
+
+        if (missingIds.Count == 1)
+            throw new NotFoundException($"Exercise with ID '{missingIds[0]}' not found.");
+
+        if (missingIds.Count > 1)
+            throw new NotFoundException($"Exercises not found: {string.Join(", ", missingIds.Select(id => $"'{id}'"))}.");
+    }
+
+    private static List<WorkoutExercise> BuildWorkoutExercises(IEnumerable<SyncExerciseRequest> exercises) =>
+        exercises.Select(exerciseRequest => new WorkoutExercise
+        {
+            ExerciseId = exerciseRequest.ExerciseId,
+            Order = exerciseRequest.Order,
+            Sets = exerciseRequest.Sets.Select(setRequest => new Set
+            {
+                SetNumber = setRequest.SetNumber,
+                Reps = setRequest.Reps,
+                Weight = setRequest.Weight,
+                Type = setRequest.SetType,
+                RPE = setRequest.RPE,
+                RestSeconds = setRequest.RestSeconds
+            }).ToList()
+        }).ToList();
+
+    private static DateTime AsUtc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
 
     public async Task<WorkoutListResponse> GetWorkoutsAsync(Guid userId, int page, int pageSize)
     {
