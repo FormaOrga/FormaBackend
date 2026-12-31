@@ -40,4 +40,12 @@ public class WorkoutController : ControllerBase
         var response = await _workoutService.GetWorkoutByIdAsync(userId, id);
         return Ok(response);
     }
+
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> UpdateWorkout([FromRoute] Guid id, [FromBody] UpdateWorkoutRequest request)
+    {
+        var userId = GetCurrentUserId();
+        var response = await _workoutService.UpdateWorkoutAsync(userId, id, request);
+        return Ok(response);
+    }
 }
