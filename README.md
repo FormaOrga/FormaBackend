@@ -4,7 +4,7 @@
 
 Forma is an ASP.NET Core Web API backend for a fitness tracking mobile app (Flutter frontend), built with Clean Architecture. It manages workouts, nutrition, hydration, and user profiles, with planned AI-driven coaching features that reason over a user's training and nutrition history.
 
-> **Status:** early stage. Authentication, profile pictures, the exercise list, and workouts (create, read, list) work. Nutrition and hydration are modeled but not exposed through the API yet. For a detailed, code-verified description of the project and its known issues, see [Forma.md](Forma.md).
+> **Status:** early stage. Authentication, profile pictures, the exercise list, workouts, and water intake logging work. Nutrition is modeled but not exposed through the API yet. For a detailed, code-verified description of the project and its known issues, see [Forma.md](Forma.md).
 
 ---
 
@@ -248,6 +248,12 @@ The example shows one of the 12 exercises.
 }
 ```
 
+### Hydration
+
+- `POST /api/hydration` _(authenticated)_ — logs one water intake (`{ "amountMl": 250, "loggedAt": "2026-11-20T16:30:00Z" }`) for the logged-in user; the user id always comes from the JWT, never from the request body
+- `amountMl` must be greater than 0 and at most 2000 ml; `loggedAt` is required and cannot be in the future. Invalid requests return a 400 ProblemDetails
+- Returns `200 OK` with the saved intake: `id`, `userId`, `amountMl`, `loggedAt`
+
 ### Platform
 
 - `GET /health` — returns `200 Healthy` when the API can reach the database, and `503 Unhealthy` when it cannot. It is not under `api/` because it is meant for Docker and hosting services, not for the app
@@ -260,8 +266,8 @@ The example shows one of the 12 exercises.
 - **Workout / WorkoutExercise / Set** — full workout logging structure
 - **Exercise / ExerciseMuscleInvolvement** — exercises mapped to muscles with percentage contribution, designed for future AI-driven muscle activation analysis
 - **Meal / FoodItem / MealFoodItem** — nutrition logging model with macro and micronutrient values (no API yet)
-- **WaterIntake** — hydration logging model (no API yet)
-- **HydrationService** — calculates a user's daily water target from body weight and workout duration (not exposed yet)
+- **WaterIntake** — hydration logging model exposed through `POST /api/hydration`
+- **HydrationService** — calculates a user's daily water target from body weight and workout duration, and logs water intake
 
 ---
 
@@ -279,7 +285,7 @@ The example shows one of the 12 exercises.
 ## 🚧 In Progress / Planned
 
 - [ ] Finish workouts: idempotent sync, update and delete
-- [ ] `HydrationController` (expose the existing `HydrationService` through the API)
+- [ ] `GET /api/hydration/today` (target vs consumed, using `HydrationService.CalculateDailyTargetMl`)
 - [ ] `NutritionService` + `MealController`
 - [ ] Refresh token support and OTP hardening
 - [ ] `IAIService` — AI-generated coaching advice based on user training/nutrition data
