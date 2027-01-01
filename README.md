@@ -4,7 +4,7 @@
 
 Forma is an ASP.NET Core Web API backend for a fitness tracking mobile app (Flutter frontend), built with Clean Architecture. It manages workouts, nutrition, hydration, and user profiles, with planned AI-driven coaching features that reason over a user's training and nutrition history.
 
-> **Status:** early stage. Authentication, profile pictures, the exercise list, workouts, water intake logging, and food search work. 135 common foods are seeded with nutrition values, but meals are not exposed through the API yet. For a detailed, code-verified description of the project and its known issues, see [Forma.md](Forma.md).
+> **Status:** early stage. Authentication, profile pictures, the exercise list, workouts, water intake logging, food search, and meal logging work. 135 common foods are seeded with nutrition values. For a detailed, code-verified description of the project and its known issues, see [Forma.md](Forma.md).
 
 ---
 
@@ -261,6 +261,14 @@ The example shows one of the 62 seeded exercises.
 - Returns `foods[]` with `id`, `name`, and all nutrition values per 100 g, plus `totalCount`, `page`, `pageSize`, and `totalPages`; results are sorted by name
 - `page` must be 1–1,000,000 and `pageSize` 1–50 (defaults: 1 and 20). Invalid paging returns a 400 ProblemDetails
 
+### Meals
+
+- `POST /api/meals` _(authenticated)_ — saves one meal for the logged-in user with its food items in a single database save. The user id always comes from the JWT
+- Request body: `{ "type": 1, "loggedAt": "2026-11-20T12:30:00Z", "notes": "optional", "foods": [ { "foodItemId": "...", "quantityGrams": 200 } ] }`. `type` is the `MealType` number: `0` Breakfast, `1` Lunch, `2` Dinner, `3` Snack
+- `foods` must contain 1–50 items; each needs a real `foodItemId` and `quantityGrams` between 0 (exclusive) and 5000. `loggedAt` is required and cannot be in the future; `notes` max 2000 characters. Invalid bodies return 400 ProblemDetails
+- An unknown `foodItemId` returns **404** and saves nothing (the meal and all items are checked before the single save)
+- Returns `200 OK` with the saved meal: `id`, `userId`, `type`, `loggedAt`, `notes`, and `foods[]` (`id`, `foodItemId`, `foodName`, `quantityGrams`)
+
 ### Platform
 
 - `GET /health` — returns `200 Healthy` when the API can reach the database, and `503 Unhealthy` when it cannot. It is not under `api/` because it is meant for Docker and hosting services, not for the app
@@ -272,7 +280,7 @@ The example shows one of the 62 seeded exercises.
 - **User** — profile data, training goal (`Goal` enum), gender, physical stats
 - **Workout / WorkoutExercise / Set** — full workout logging structure
 - **Exercise / ExerciseMuscleInvolvement** — exercises mapped to muscles with percentage contribution, designed for future AI-driven muscle activation analysis
-- **Meal / FoodItem / MealFoodItem** — nutrition logging model; 135 common foods are seeded from `Persistence/SeedData/foods.json` with fixed ids and nutrition values per 100 g (calories in kcal, macros and fiber/sugar in g, minerals and cholesterol in mg, vitamins A/B12/D/K in µg, vitamins B6/C/E in mg). No food/meal API yet
+- **Meal / FoodItem / MealFoodItem** — nutrition logging model; 135 common foods are seeded from `Persistence/SeedData/foods.json` with fixed ids and nutrition values per 100 g (calories in kcal, macros and fiber/sugar in g, minerals and cholesterol in mg, vitamins A/B12/D/K in µg, vitamins B6/C/E in mg). Food search and meal logging (`POST /api/meals`) are available; meal listing and nutrition summaries are not yet
 - **WaterIntake** — hydration logging model exposed through `POST /api/hydration`
 - **HydrationService** — calculates a user's daily water target from body weight and workout duration, and logs water intake
 
@@ -292,7 +300,7 @@ The example shows one of the 62 seeded exercises.
 ## 🚧 In Progress / Planned
 
 - [ ] Finish workouts: idempotent sync, update and delete
-- [ ] `MealService` + `MealController` (food search `GET /api/foods` is done)
+- [ ] `GET /api/meals?date=` and a daily macro/micro summary (meal logging `POST /api/meals` and food search are done)
 - [ ] Refresh token support and OTP hardening
 - [ ] `IAIService` — AI-generated coaching advice based on user training/nutrition data
 - [ ] More automated tests (unit and integration tests exist; coverage is still small)
