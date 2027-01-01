@@ -253,6 +253,7 @@ The example shows one of the 12 exercises.
 - `POST /api/hydration` _(authenticated)_ — logs one water intake (`{ "amountMl": 250, "loggedAt": "2026-11-20T16:30:00Z" }`) for the logged-in user; the user id always comes from the JWT, never from the request body
 - `amountMl` must be greater than 0 and at most 2000 ml; `loggedAt` is required and cannot be in the future. Invalid requests return a 400 ProblemDetails
 - Returns `200 OK` with the saved intake: `id`, `userId`, `amountMl`, `loggedAt`
+- `GET /api/hydration/today` _(authenticated)_ — returns `targetMl`, `consumedMl`, and `remainingMl` (clamped to 0) for the current UTC day. The target is `weight × 35` ml plus `500 ml × workout hours` for today's workout, and only the logged-in user's entries from today are summed
 
 ### Platform
 
@@ -285,7 +286,6 @@ The example shows one of the 12 exercises.
 ## 🚧 In Progress / Planned
 
 - [ ] Finish workouts: idempotent sync, update and delete
-- [ ] `GET /api/hydration/today` (target vs consumed, using `HydrationService.CalculateDailyTargetMl`)
 - [ ] `NutritionService` + `MealController`
 - [ ] Refresh token support and OTP hardening
 - [ ] `IAIService` — AI-generated coaching advice based on user training/nutrition data
