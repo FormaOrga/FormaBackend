@@ -71,6 +71,7 @@ public partial class Program
         builder.Services.AddScoped<IWorkoutRepository, WorkoutRepository>();
         builder.Services.AddScoped<IWorkoutService, WorkoutService>();
         builder.Services.AddScoped<IExerciseService, ExerciseService>();
+        builder.Services.AddScoped<IHydrationService, HydrationService>();
 
         builder.Services.AddAuthentication(options =>
         {
