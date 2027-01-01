@@ -53,6 +53,18 @@ public class MealService : IMealService
         return MapToMealResponse(saved!);
     }
 
+    public async Task<IReadOnlyList<MealResponse>> GetMealsByDateAsync(Guid userId, DateTime? date)
+    {
+        // Meals are stored as UTC timestamps, so "the chosen date" is a UTC calendar day.
+        var day = date?.Date ?? DateTime.UtcNow.Date;
+        var fromUtc = AsUtc(day);
+        var toUtc = fromUtc.AddDays(1);
+
+        var meals = await _meals.GetByUserIdAndDateAsync(userId, fromUtc, toUtc);
+
+        return meals.Select(MapToMealResponse).ToList();
+    }
+
     private static DateTime AsUtc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
 
     private static MealResponse MapToMealResponse(Meal meal) => new()

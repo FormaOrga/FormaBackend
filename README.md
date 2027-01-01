@@ -4,7 +4,7 @@
 
 Forma is an ASP.NET Core Web API backend for a fitness tracking mobile app (Flutter frontend), built with Clean Architecture. It manages workouts, nutrition, hydration, and user profiles, with planned AI-driven coaching features that reason over a user's training and nutrition history.
 
-> **Status:** early stage. Authentication, profile pictures, the exercise list, workouts, water intake logging, food search, and meal logging work. 135 common foods are seeded with nutrition values. For a detailed, code-verified description of the project and its known issues, see [Forma.md](Forma.md).
+> **Status:** early stage. Authentication, profile pictures, the exercise list, workouts, water intake logging, food search, and meal logging/listing work. 135 common foods are seeded with nutrition values. For a detailed, code-verified description of the project and its known issues, see [Forma.md](Forma.md).
 
 ---
 
@@ -268,6 +268,7 @@ The example shows one of the 62 seeded exercises.
 - `foods` must contain 1–50 items; each needs a real `foodItemId` and `quantityGrams` between 0 (exclusive) and 5000. `loggedAt` is required and cannot be in the future; `notes` max 2000 characters. Invalid bodies return 400 ProblemDetails
 - An unknown `foodItemId` returns **404** and saves nothing (the meal and all items are checked before the single save)
 - Returns `200 OK` with the saved meal: `id`, `userId`, `type`, `loggedAt`, `notes`, and `foods[]` (`id`, `foodItemId`, `foodName`, `quantityGrams`)
+- `GET /api/meals?date=2026-11-20` _(authenticated)_ — returns the logged-in user's meals for that UTC calendar day (each with its food items), ordered by time then type. Omit `date` for today; an unparseable date returns 400. Only the token user's meals are ever returned
 
 ### Platform
 
@@ -280,7 +281,7 @@ The example shows one of the 62 seeded exercises.
 - **User** — profile data, training goal (`Goal` enum), gender, physical stats
 - **Workout / WorkoutExercise / Set** — full workout logging structure
 - **Exercise / ExerciseMuscleInvolvement** — exercises mapped to muscles with percentage contribution, designed for future AI-driven muscle activation analysis
-- **Meal / FoodItem / MealFoodItem** — nutrition logging model; 135 common foods are seeded from `Persistence/SeedData/foods.json` with fixed ids and nutrition values per 100 g (calories in kcal, macros and fiber/sugar in g, minerals and cholesterol in mg, vitamins A/B12/D/K in µg, vitamins B6/C/E in mg). Food search and meal logging (`POST /api/meals`) are available; meal listing and nutrition summaries are not yet
+- **Meal / FoodItem / MealFoodItem** — nutrition logging model; 135 common foods are seeded from `Persistence/SeedData/foods.json` with fixed ids and nutrition values per 100 g (calories in kcal, macros and fiber/sugar in g, minerals and cholesterol in mg, vitamins A/B12/D/K in µg, vitamins B6/C/E in mg). Food search, meal logging (`POST /api/meals`), and meal listing by date (`GET /api/meals?date=`) are available; nutrition summaries are not yet
 - **WaterIntake** — hydration logging model exposed through `POST /api/hydration`
 - **HydrationService** — calculates a user's daily water target from body weight and workout duration, and logs water intake
 
@@ -300,7 +301,7 @@ The example shows one of the 62 seeded exercises.
 ## 🚧 In Progress / Planned
 
 - [ ] Finish workouts: idempotent sync, update and delete
-- [ ] `GET /api/meals?date=` and a daily macro/micro summary (meal logging `POST /api/meals` and food search are done)
+- [ ] Daily macro/micro summary for a date (meal logging `POST /api/meals`, listing `GET /api/meals?date=`, and food search are done)
 - [ ] Refresh token support and OTP hardening
 - [ ] `IAIService` — AI-generated coaching advice based on user training/nutrition data
 - [ ] More automated tests (unit and integration tests exist; coverage is still small)
