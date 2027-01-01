@@ -4,7 +4,7 @@
 
 Forma is an ASP.NET Core Web API backend for a fitness tracking mobile app (Flutter frontend), built with Clean Architecture. It manages workouts, nutrition, hydration, and user profiles, with planned AI-driven coaching features that reason over a user's training and nutrition history.
 
-> **Status:** early stage. Authentication, profile pictures, the exercise list, workouts, and water intake logging work. 135 common foods are seeded with nutrition values, but nutrition is not exposed through the API yet. For a detailed, code-verified description of the project and its known issues, see [Forma.md](Forma.md).
+> **Status:** early stage. Authentication, profile pictures, the exercise list, workouts, water intake logging, and food search work. 135 common foods are seeded with nutrition values, but meals are not exposed through the API yet. For a detailed, code-verified description of the project and its known issues, see [Forma.md](Forma.md).
 
 ---
 
@@ -255,6 +255,12 @@ The example shows one of the 62 seeded exercises.
 - Returns `200 OK` with the saved intake: `id`, `userId`, `amountMl`, `loggedAt`
 - `GET /api/hydration/today` _(authenticated)_ — returns `targetMl`, `consumedMl`, and `remainingMl` (clamped to 0) for the current UTC day. The target is `weight × 35` ml plus `500 ml × workout hours` for today's workout, and only the logged-in user's entries from today are summed
 
+### Foods
+
+- `GET /api/foods?query=&page=1&pageSize=20` _(authenticated)_ — searches the seeded foods by name with a case-insensitive partial match (`?query=chick` finds `Chicken breast, raw`, `Chicken liver`, `Chicken thigh, raw`, and `Chickpeas, cooked`). `%` and `_` are treated as literal characters
+- Returns `foods[]` with `id`, `name`, and all nutrition values per 100 g, plus `totalCount`, `page`, `pageSize`, and `totalPages`; results are sorted by name
+- `page` must be 1–1,000,000 and `pageSize` 1–50 (defaults: 1 and 20). Invalid paging returns a 400 ProblemDetails
+
 ### Platform
 
 - `GET /health` — returns `200 Healthy` when the API can reach the database, and `503 Unhealthy` when it cannot. It is not under `api/` because it is meant for Docker and hosting services, not for the app
@@ -286,7 +292,7 @@ The example shows one of the 62 seeded exercises.
 ## 🚧 In Progress / Planned
 
 - [ ] Finish workouts: idempotent sync, update and delete
-- [ ] `NutritionService` + `MealController`
+- [ ] `MealService` + `MealController` (food search `GET /api/foods` is done)
 - [ ] Refresh token support and OTP hardening
 - [ ] `IAIService` — AI-generated coaching advice based on user training/nutrition data
 - [ ] More automated tests (unit and integration tests exist; coverage is still small)

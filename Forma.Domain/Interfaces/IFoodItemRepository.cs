@@ -8,4 +8,5 @@ public interface IFoodItemRepository
     Task AddRangeAsync(IEnumerable<FoodItem> foodItems);
     Task SaveChangesAsync();
     Task<HashSet<Guid>> GetExistingIdsAsync(IEnumerable<Guid> ids);
+    Task<(IReadOnlyList<FoodItem> Foods, int TotalCount)> SearchAsync(string? query, int page, int pageSize);
 }
