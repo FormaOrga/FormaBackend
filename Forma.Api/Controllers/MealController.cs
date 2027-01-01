@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
 using Forma.Application.DTOs.Meal;
+using Forma.Application.DTOs.Nutrition;
 using Forma.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -28,6 +29,13 @@ public class MealController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<MealResponse>>> GetMealsByDate([FromQuery] DateTime? date)
     {
         var response = await _mealService.GetMealsByDateAsync(GetCurrentUserId(), date);
+        return Ok(response);
+    }
+
+    [HttpGet("summary")]
+    public async Task<ActionResult<DailyNutritionSummaryResponse>> GetDailySummary([FromQuery] DateTime? date)
+    {
+        var response = await _mealService.GetDailySummaryAsync(GetCurrentUserId(), date);
         return Ok(response);
     }
 }

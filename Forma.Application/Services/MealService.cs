@@ -1,4 +1,5 @@
 ﻿using Forma.Application.DTOs.Meal;
+using Forma.Application.DTOs.Nutrition;
 using Forma.Application.Exceptions;
 using Forma.Application.Interfaces;
 using Forma.Domain.Entities;
@@ -63,6 +64,17 @@ public class MealService : IMealService
         var meals = await _meals.GetByUserIdAndDateAsync(userId, fromUtc, toUtc);
 
         return meals.Select(MapToMealResponse).ToList();
+    }
+
+    public async Task<DailyNutritionSummaryResponse> GetDailySummaryAsync(Guid userId, DateTime? date)
+    {
+        var day = date?.Date ?? DateTime.UtcNow.Date;
+        var fromUtc = AsUtc(day);
+        var toUtc = fromUtc.AddDays(1);
+
+        var meals = await _meals.GetByUserIdAndDateAsync(userId, fromUtc, toUtc);
+
+        return NutritionCalculator.Summarize(fromUtc, meals);
     }
 
     private static DateTime AsUtc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);

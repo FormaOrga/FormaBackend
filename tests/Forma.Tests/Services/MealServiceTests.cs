@@ -126,6 +126,40 @@ public class MealServiceTests
     }
 
     [Fact]
+    public async Task GetDailySummaryAsync_UsesTheUtcDayWindow_AndScalesTheReturnedMeals()
+    {
+        var userId = Guid.NewGuid();
+        var date = new DateTime(2026, 11, 20, 0, 0, 0, DateTimeKind.Utc);
+        var food = new FoodItem
+        {
+            Id = ChickenId,
+            Name = "Chicken breast, raw",
+            Calories = 120,
+            Protein = 22.5
+        };
+        var meal = new Meal
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            Type = MealType.Lunch,
+            LoggedAt = date.AddHours(13),
+            MealFoodItems =
+            {
+                new MealFoodItem { FoodItemId = ChickenId, FoodItem = food, QuantityGrams = 200 }
+            }
+        };
+        _meals.GetByUserIdAndDateAsync(userId, date, date.AddDays(1)).Returns(new List<Meal> { meal });
+
+        var summary = await _sut.GetDailySummaryAsync(userId, date);
+
+        await _meals.Received(1).GetByUserIdAndDateAsync(userId, date, date.AddDays(1));
+        Assert.Equal(1, summary.MealCount);
+        Assert.Equal(1, summary.FoodItemCount);
+        Assert.Equal(240, summary.Calories, 6);  // 120 * 200/100
+        Assert.Equal(45, summary.Protein, 6);    // 22.5 * 2
+    }
+
+    [Fact]
     public async Task CreateMealAsync_ThrowsNotFound_WhenMultipleFoodIdsAreUnknown()
     {
         var request = CreateRequest();
