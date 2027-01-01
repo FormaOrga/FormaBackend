@@ -72,6 +72,13 @@ public class WorkoutRepository : IWorkoutRepository
         return (workouts, totalCount);
     }
 
+    public async Task<Workout?> GetLatestForDateAsync(Guid userId, DateTime fromUtc, DateTime toUtc) =>
+        await _context.Workouts
+            .Where(w => w.UserId == userId && w.Date >= fromUtc && w.Date < toUtc && w.EndTime != null)
+            .OrderByDescending(w => w.StartTime)
+            .ThenByDescending(w => w.Id)
+            .FirstOrDefaultAsync();
+
     public async Task SaveChangesAsync()
     {
         try

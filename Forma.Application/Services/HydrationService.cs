@@ -1,4 +1,5 @@
 ﻿using Forma.Application.DTOs.Hydration;
+using Forma.Application.Exceptions;
 using Forma.Application.Interfaces;
 using Forma.Application.Validators.Hydration;
 using Forma.Domain.Entities;
@@ -9,8 +10,18 @@ namespace Forma.Application.Services;
 public class HydrationService : IHydrationService
 {
     private readonly IWaterIntakeRepository _waterIntakes;
+    private readonly IUserRepository _users;
+    private readonly IWorkoutRepository _workouts;
 
-    public HydrationService(IWaterIntakeRepository waterIntakes) => _waterIntakes = waterIntakes;
+    public HydrationService(
+        IWaterIntakeRepository waterIntakes,
+        IUserRepository users,
+        IWorkoutRepository workouts)
+    {
+        _waterIntakes = waterIntakes;
+        _users = users;
+        _workouts = workouts;
+    }
 
     public double CalculateDailyTargetMl(User user, Workout? todaysWorkout)
     {
@@ -52,6 +63,26 @@ public class HydrationService : IHydrationService
             UserId = intake.UserId,
             AmountMl = intake.AmountMl,
             LoggedAt = intake.LoggedAt
+        };
+    }
+
+    public async Task<HydrationTodayResponse> GetTodayAsync(Guid userId)
+    {
+        var user = await _users.GetByIdAsync(userId)
+            ?? throw new NotFoundException("User not found.");
+
+        var todayUtc = DateTime.UtcNow.Date;
+        var tomorrowUtc = todayUtc.AddDays(1);
+
+        var todaysWorkout = await _workouts.GetLatestForDateAsync(userId, todayUtc, tomorrowUtc);
+        var targetMl = CalculateDailyTargetMl(user, todaysWorkout);
+        var consumedMl = await _waterIntakes.GetTotalAmountMlAsync(userId, todayUtc, tomorrowUtc);
+
+        return new HydrationTodayResponse
+        {
+            TargetMl = targetMl,
+            ConsumedMl = consumedMl,
+            RemainingMl = Math.Max(0, targetMl - consumedMl)
         };
     }
 }

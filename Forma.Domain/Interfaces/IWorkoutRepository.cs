@@ -10,6 +10,7 @@ public interface IWorkoutRepository
     Task<Workout?> GetByIdAsync(Guid id);
     Task<Workout?> GetByIdWithDetailsAsync(Guid id);// include WorkoutExercises + Sets
     Task<(IReadOnlyList<WorkoutSummary> Workouts, int TotalCount)> GetByUserIdAsync(Guid userId, int page, int pageSize);
+    Task<Workout?> GetLatestForDateAsync(Guid userId, DateTime fromUtc, DateTime toUtc);
     Task SaveChangesAsync();
 
     // WorkoutExercises

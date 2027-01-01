@@ -1,4 +1,5 @@
 ﻿using Forma.Application.DTOs.Hydration;
+using Forma.Application.Exceptions;
 using Forma.Application.Services;
 using Forma.Application.Validators.Hydration;
 using Forma.Domain.Entities;
@@ -11,9 +12,11 @@ namespace Forma.Tests.Services;
 public class HydrationServiceTests
 {
     private readonly IWaterIntakeRepository _waterIntakes = Substitute.For<IWaterIntakeRepository>();
+    private readonly IUserRepository _users = Substitute.For<IUserRepository>();
+    private readonly IWorkoutRepository _workouts = Substitute.For<IWorkoutRepository>();
     private readonly HydrationService _sut;
 
-    public HydrationServiceTests() => _sut = new HydrationService(_waterIntakes);
+    public HydrationServiceTests() => _sut = new HydrationService(_waterIntakes, _users, _workouts);
 
     private static User CreateUser(double weightKg) => new()
     {
@@ -116,5 +119,74 @@ public class HydrationServiceTests
 
         await _waterIntakes.DidNotReceive().AddAsync(Arg.Any<WaterIntake>());
         await _waterIntakes.DidNotReceive().SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task GetTodayAsync_ReturnsTargetConsumedAndRemaining_WhenThereIsNoWorkout()
+    {
+        var user = CreateUser(weightKg: 80);
+        _users.GetByIdAsync(user.Id).Returns(user);
+        _workouts.GetLatestForDateAsync(user.Id, Arg.Any<DateTime>(), Arg.Any<DateTime>()).Returns((Workout?)null);
+        _waterIntakes.GetTotalAmountMlAsync(user.Id, Arg.Any<DateTime>(), Arg.Any<DateTime>()).Returns(600);
+
+        var result = await _sut.GetTodayAsync(user.Id);
+
+        Assert.Equal(2800, result.TargetMl);
+        Assert.Equal(600, result.ConsumedMl);
+        Assert.Equal(2200, result.RemainingMl);
+
+        var todayUtc = DateTime.UtcNow.Date;
+        await _waterIntakes.Received(1).GetTotalAmountMlAsync(user.Id, todayUtc, todayUtc.AddDays(1));
+        await _workouts.Received(1).GetLatestForDateAsync(user.Id, todayUtc, todayUtc.AddDays(1));
+    }
+
+    [Fact]
+    public async Task GetTodayAsync_AddsTodaysWorkoutBonusToTheTarget()
+    {
+        var user = CreateUser(weightKg: 80);
+        var todayUtc = DateTime.UtcNow.Date;
+        var workout = new Workout
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            Date = todayUtc,
+            StartTime = todayUtc.AddHours(16),
+            EndTime = todayUtc.AddHours(17).AddMinutes(30) // 90 minutes
+        };
+        _users.GetByIdAsync(user.Id).Returns(user);
+        _workouts.GetLatestForDateAsync(user.Id, todayUtc, todayUtc.AddDays(1)).Returns(workout);
+        _waterIntakes.GetTotalAmountMlAsync(user.Id, todayUtc, todayUtc.AddDays(1)).Returns(250);
+
+        var result = await _sut.GetTodayAsync(user.Id);
+
+        Assert.Equal(3550, result.TargetMl); // 80*35 + 1.5h*500
+        Assert.Equal(250, result.ConsumedMl);
+        Assert.Equal(3300, result.RemainingMl);
+    }
+
+    [Fact]
+    public async Task GetTodayAsync_ClampsRemainingToZero_WhenConsumedExceedsTarget()
+    {
+        var user = CreateUser(weightKg: 60);
+        _users.GetByIdAsync(user.Id).Returns(user);
+        _workouts.GetLatestForDateAsync(user.Id, Arg.Any<DateTime>(), Arg.Any<DateTime>()).Returns((Workout?)null);
+        _waterIntakes.GetTotalAmountMlAsync(user.Id, Arg.Any<DateTime>(), Arg.Any<DateTime>()).Returns(3000);
+
+        var result = await _sut.GetTodayAsync(user.Id);
+
+        Assert.Equal(2100, result.TargetMl);
+        Assert.Equal(3000, result.ConsumedMl);
+        Assert.Equal(0, result.RemainingMl);
+    }
+
+    [Fact]
+    public async Task GetTodayAsync_ThrowsNotFound_WhenUserDoesNotExist()
+    {
+        var userId = Guid.NewGuid();
+        _users.GetByIdAsync(userId).Returns((User?)null);
+
+        await Assert.ThrowsAsync<NotFoundException>(() => _sut.GetTodayAsync(userId));
+
+        await _waterIntakes.DidNotReceive().GetTotalAmountMlAsync(Arg.Any<Guid>(), Arg.Any<DateTime>(), Arg.Any<DateTime>());
     }
 }

@@ -23,4 +23,11 @@ public class HydrationController : ControllerBase
         var response = await _hydrationService.LogWaterIntakeAsync(GetCurrentUserId(), request);
         return Ok(response);
     }
+
+    [HttpGet("today")]
+    public async Task<ActionResult<HydrationTodayResponse>> GetToday()
+    {
+        var response = await _hydrationService.GetTodayAsync(GetCurrentUserId());
+        return Ok(response);
+    }
 }
