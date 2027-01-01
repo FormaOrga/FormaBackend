@@ -125,13 +125,13 @@ public class SyncValidationApiTests
     public async Task AWorkoutWithManyDifferentExercises_IsSaved()
     {
         await SignInAsync();
-        var allIds = await GetSeededExerciseIdsAsync();   // all 12 seeded exercises
+        var allIds = await GetSeededExerciseIdsAsync();
 
-        var response = await _client.PostAsJsonAsync("/api/workouts/sync", NewWorkout(allIds.ToArray()));
+        var response = await _client.PostAsJsonAsync("/api/workouts/sync", NewWorkout(allIds.Take(30).ToArray()));
 
         Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         var workout = await response.Content.ReadFromJsonAsync<WorkoutResponse>();
-        Assert.Equal(12, workout!.Exercises.Count);
+        Assert.Equal(30, workout!.Exercises.Count);
     }
 
     [Fact]

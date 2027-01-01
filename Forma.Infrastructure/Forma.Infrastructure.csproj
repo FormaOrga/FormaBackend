@@ -29,10 +29,14 @@
 
   <ItemGroup>
     <Folder Include="Migrations\" />
+    <Folder Include="Persistence\SeedData\" />
   </ItemGroup>
 
 	<ItemGroup>
 		<FrameworkReference Include="Microsoft.AspNetCore.App" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<EmbeddedResource Include="Persistence\SeedData\exercises.json" />
+	</ItemGroup>
 </Project>
