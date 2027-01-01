@@ -78,6 +78,54 @@ public class MealServiceTests
     }
 
     [Fact]
+    public async Task GetMealsByDateAsync_QueriesTheUtcDayWindow_ForTheGivenUser_AndMapsItems()
+    {
+        var userId = Guid.NewGuid();
+        var date = new DateTime(2026, 11, 20, 0, 0, 0, DateTimeKind.Utc);
+        var meal = new Meal
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            Type = MealType.Dinner,
+            LoggedAt = date.AddHours(19),
+            MealFoodItems =
+            {
+                new MealFoodItem { FoodItemId = ChickenId, QuantityGrams = 250, FoodItem = new FoodItem { Name = "Chicken breast, raw" } }
+            }
+        };
+        _meals.GetByUserIdAndDateAsync(userId, date, date.AddDays(1))
+            .Returns(new List<Meal> { meal });
+
+        var result = await _sut.GetMealsByDateAsync(userId, date);
+
+        await _meals.Received(1).GetByUserIdAndDateAsync(userId, date, date.AddDays(1));
+        var returned = Assert.Single(result);
+        Assert.Equal(meal.Id, returned.Id);
+        Assert.Equal(MealType.Dinner, returned.Type);
+        var item = Assert.Single(returned.Foods);
+        Assert.Equal(ChickenId, item.FoodItemId);
+        Assert.Equal(250, item.QuantityGrams);
+        Assert.Equal("Chicken breast, raw", item.FoodName);
+    }
+
+    [Fact]
+    public async Task GetMealsByDateAsync_UsesTodayUtc_WhenNoDateIsGiven()
+    {
+        var userId = Guid.NewGuid();
+        var today = DateTime.UtcNow.Date;
+        var expectedFrom = DateTime.SpecifyKind(today, DateTimeKind.Utc);
+        var expectedTo = expectedFrom.AddDays(1);
+
+        _meals.GetByUserIdAndDateAsync(userId, expectedFrom, expectedTo)
+            .Returns(new List<Meal>());
+
+        var result = await _sut.GetMealsByDateAsync(userId, null);
+
+        Assert.Empty(result);
+        await _meals.Received(1).GetByUserIdAndDateAsync(userId, expectedFrom, expectedTo);
+    }
+
+    [Fact]
     public async Task CreateMealAsync_ThrowsNotFound_WhenMultipleFoodIdsAreUnknown()
     {
         var request = CreateRequest();

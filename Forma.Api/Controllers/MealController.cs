@@ -23,4 +23,11 @@ public class MealController : ControllerBase
         var response = await _mealService.CreateMealAsync(GetCurrentUserId(), request);
         return Ok(response);
     }
+
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<MealResponse>>> GetMealsByDate([FromQuery] DateTime? date)
+    {
+        var response = await _mealService.GetMealsByDateAsync(GetCurrentUserId(), date);
+        return Ok(response);
+    }
 }
