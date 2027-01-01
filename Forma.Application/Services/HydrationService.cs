@@ -1,8 +1,9 @@
-﻿using Forma.Domain.Entities;
+﻿using Forma.Application.Interfaces;
+using Forma.Domain.Entities;
 
 namespace Forma.Application.Services;
 
-public class HydrationService
+public class HydrationService : IHydrationService
 {
     public double CalculateDailyTargetMl(User user, Workout? todaysWorkout)
     {
