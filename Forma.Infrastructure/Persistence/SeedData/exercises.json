@@ -1,0 +1,1478 @@
+[
+  {
+    "id": "e283a456-dd15-479d-a680-28edc98e168c",
+    "name": "Barbell Bench Press",
+    "equipment": "Barbell",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": "SternocostalHead",
+        "percentage": 60
+      },
+      {
+        "muscle": "ClavicularHead",
+        "percentage": 15
+      },
+      {
+        "muscle": "AnteriorDelts",
+        "percentage": 15
+      },
+      {
+        "muscle": "LateralHeadTriceps",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "5f90288a-a8e3-4e2f-a58c-068bd9c8ad07",
+    "name": "Dumbbell Bench Press",
+    "equipment": "Dumbbell",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": "SternocostalHead",
+        "percentage": 55
+      },
+      {
+        "muscle": "ClavicularHead",
+        "percentage": 20
+      },
+      {
+        "muscle": "AnteriorDelts",
+        "percentage": 15
+      },
+      {
+        "muscle": "LateralHeadTriceps",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "9afb0235-9b47-4592-bd75-ff6991bf0a6c",
+    "name": "Barbell Incline Bench Press",
+    "equipment": "Barbell",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": "ClavicularHead",
+        "percentage": 50
+      },
+      {
+        "muscle": "SternocostalHead",
+        "percentage": 25
+      },
+      {
+        "muscle": "AnteriorDelts",
+        "percentage": 15
+      },
+      {
+        "muscle": "LateralHeadTriceps",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "422cb6da-561d-458e-bfcb-4f219bfc9aa9",
+    "name": "Incline Dumbbell Press",
+    "equipment": "Dumbbell",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": "ClavicularHead",
+        "percentage": 45
+      },
+      {
+        "muscle": "SternocostalHead",
+        "percentage": 30
+      },
+      {
+        "muscle": "AnteriorDelts",
+        "percentage": 15
+      },
+      {
+        "muscle": "LateralHeadTriceps",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "21b70c04-7b9c-4f7d-9313-f57cc4c879b7",
+    "name": "Decline Barbell Bench Press",
+    "equipment": "Barbell",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": "SternocostalHead",
+        "percentage": 70
+      },
+      {
+        "muscle": "ClavicularHead",
+        "percentage": 5
+      },
+      {
+        "muscle": "AnteriorDelts",
+        "percentage": 10
+      },
+      {
+        "muscle": "LateralHeadTriceps",
+        "percentage": 15
+      }
+    ]
+  },
+  {
+    "id": "d18c6747-c97e-4bd4-ba20-6c2725a8673b",
+    "name": "Cable Chest Fly",
+    "equipment": "Cable",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "SternocostalHead",
+        "percentage": 55
+      },
+      {
+        "muscle": "ClavicularHead",
+        "percentage": 35
+      },
+      {
+        "muscle": "AnteriorDelts",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "588c2c38-6c60-4225-9623-ac6925607bfc",
+    "name": "Machine Chest Fly",
+    "equipment": "Machine",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "SternocostalHead",
+        "percentage": 60
+      },
+      {
+        "muscle": "ClavicularHead",
+        "percentage": 30
+      },
+      {
+        "muscle": "AnteriorDelts",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "f9c5e7b4-df3d-4eb0-846b-6d37d00acc2d",
+    "name": "Dumbbell Chest Fly",
+    "equipment": "Dumbbell",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": "SternocostalHead",
+        "percentage": 55
+      },
+      {
+        "muscle": "ClavicularHead",
+        "percentage": 35
+      },
+      {
+        "muscle": "AnteriorDelts",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "a42765e6-82b3-4040-b4db-1b150102d264",
+    "name": "Low To High Cable Fly",
+    "equipment": "Cable",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": "ClavicularHead",
+        "percentage": 65
+      },
+      {
+        "muscle": "SternocostalHead",
+        "percentage": 25
+      },
+      {
+        "muscle": "AnteriorDelts",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "822aa8ca-46e8-4f30-8a4a-b65aceb34417",
+    "name": "High To Low Cable Fly",
+    "equipment": "Cable",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": "SternocostalHead",
+        "percentage": 70
+      },
+      {
+        "muscle": "ClavicularHead",
+        "percentage": 20
+      },
+      {
+        "muscle": "AnteriorDelts",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "d19060df-27f2-4524-acbd-408b96a70711",
+    "name": "Chest Dips",
+    "equipment": "Bodyweight",
+    "difficulty": "Advanced",
+    "muscles": [
+      {
+        "muscle": "SternocostalHead",
+        "percentage": 55
+      },
+      {
+        "muscle": "LateralHeadTriceps",
+        "percentage": 20
+      },
+      {
+        "muscle": "AnteriorDelts",
+        "percentage": 15
+      },
+      {
+        "muscle": "ClavicularHead",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "98512f51-d6f9-482e-b61d-ea0c180e26e5",
+    "name": "Assisted Chest Dips",
+    "equipment": "Machine",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "SternocostalHead",
+        "percentage": 55
+      },
+      {
+        "muscle": "LateralHeadTriceps",
+        "percentage": 20
+      },
+      {
+        "muscle": "AnteriorDelts",
+        "percentage": 15
+      },
+      {
+        "muscle": "ClavicularHead",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "fea159e3-5c20-47a5-ba44-60a6ad31f9ac",
+    "name": "Pull-Up",
+    "equipment": "Bodyweight",
+    "difficulty": "Advanced",
+    "muscles": [
+      {
+        "muscle": "UpperLats",
+        "percentage": 30
+      },
+      {
+        "muscle": "LowerLats",
+        "percentage": 25
+      },
+      {
+        "muscle": "TeresMajor",
+        "percentage": 15
+      },
+      {
+        "muscle": "LongHeadBiceps",
+        "percentage": 10
+      },
+      {
+        "muscle": "Brachialis",
+        "percentage": 10
+      },
+      {
+        "muscle": "LowerTraps",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "6f630015-cfe5-4ef3-b8db-df47c3dd1a11",
+    "name": "Lat Pulldown",
+    "equipment": "Cable",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "UpperLats",
+        "percentage": 35
+      },
+      {
+        "muscle": "LowerLats",
+        "percentage": 25
+      },
+      {
+        "muscle": "TeresMajor",
+        "percentage": 15
+      },
+      {
+        "muscle": "ShortHeadBiceps",
+        "percentage": 10
+      },
+      {
+        "muscle": "Brachialis",
+        "percentage": 5
+      },
+      {
+        "muscle": "LowerTraps",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "7a6ad06a-8e7d-407e-8973-2802a6aa32ab",
+    "name": "Barbell Bent-Over Row",
+    "equipment": "Barbell",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": "UpperLats",
+        "percentage": 20
+      },
+      {
+        "muscle": "LowerLats",
+        "percentage": 15
+      },
+      {
+        "muscle": "Rhomboids",
+        "percentage": 20
+      },
+      {
+        "muscle": "MiddleTraps",
+        "percentage": 20
+      },
+      {
+        "muscle": "PosteriorDelts",
+        "percentage": 10
+      },
+      {
+        "muscle": "ShortHeadBiceps",
+        "percentage": 10
+      },
+      {
+        "muscle": "ErectorSpinae",
+        "percentage": 5
+      }
+    ]
+  },
+  {
+    "id": "61894024-5c43-48c1-bb7f-79ebc62b60ad",
+    "name": "One-Arm Dumbbell Row",
+    "equipment": "Dumbbell",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "LowerLats",
+        "percentage": 30
+      },
+      {
+        "muscle": "UpperLats",
+        "percentage": 20
+      },
+      {
+        "muscle": "Rhomboids",
+        "percentage": 15
+      },
+      {
+        "muscle": "MiddleTraps",
+        "percentage": 15
+      },
+      {
+        "muscle": "PosteriorDelts",
+        "percentage": 10
+      },
+      {
+        "muscle": "ShortHeadBiceps",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "c5238e58-e396-4065-93f5-bf4ac27b218d",
+    "name": "Seated Cable Row",
+    "equipment": "Cable",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "Rhomboids",
+        "percentage": 25
+      },
+      {
+        "muscle": "MiddleTraps",
+        "percentage": 25
+      },
+      {
+        "muscle": "LowerLats",
+        "percentage": 20
+      },
+      {
+        "muscle": "UpperLats",
+        "percentage": 10
+      },
+      {
+        "muscle": "ShortHeadBiceps",
+        "percentage": 10
+      },
+      {
+        "muscle": "PosteriorDelts",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "3c7e24b2-c2a6-480a-9f4e-da0e662d2818",
+    "name": "Straight-Arm Cable Pulldown",
+    "equipment": "Cable",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": "LowerLats",
+        "percentage": 40
+      },
+      {
+        "muscle": "UpperLats",
+        "percentage": 35
+      },
+      {
+        "muscle": "TeresMajor",
+        "percentage": 15
+      },
+      {
+        "muscle": "LongHeadTriceps",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "c095a15d-201a-4207-83cd-418d54e0b531",
+    "name": "Deadlift",
+    "equipment": "Barbell",
+    "difficulty": "Advanced",
+    "muscles": [
+      {
+        "muscle": "ErectorSpinae",
+        "percentage": 30
+      },
+      {
+        "muscle": "GluteusMaximus",
+        "percentage": 25
+      },
+      {
+        "muscle": "BicepsFemoris",
+        "percentage": 10
+      },
+      {
+        "muscle": "Semitendinosus",
+        "percentage": 5
+      },
+      {
+        "muscle": "Semimembranosus",
+        "percentage": 5
+      },
+      {
+        "muscle": "VastusLateralis",
+        "percentage": 10
+      },
+      {
+        "muscle": "UpperTraps",
+        "percentage": 10
+      },
+      {
+        "muscle": "ForearmFlexors",
+        "percentage": 5
+      }
+    ]
+  },
+  {
+    "id": "ad356c2c-1c9a-4377-a600-6cf599c412b2",
+    "name": "Back Extension",
+    "equipment": "Bodyweight",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "ErectorSpinae",
+        "percentage": 55
+      },
+      {
+        "muscle": "GluteusMaximus",
+        "percentage": 25
+      },
+      {
+        "muscle": "BicepsFemoris",
+        "percentage": 10
+      },
+      {
+        "muscle": "Semitendinosus",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "31097b0c-c966-46e4-9124-c89bee868dd0",
+    "name": "Barbell Shrug",
+    "equipment": "Barbell",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "UpperTraps",
+        "percentage": 75
+      },
+      {
+        "muscle": "LevatorScapulae",
+        "percentage": 15
+      },
+      {
+        "muscle": "ForearmFlexors",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "cfaddf34-516d-4510-a1b0-7d9ea0e8b65b",
+    "name": "Chest-Supported Dumbbell Row",
+    "equipment": "Dumbbell",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "Rhomboids",
+        "percentage": 25
+      },
+      {
+        "muscle": "MiddleTraps",
+        "percentage": 25
+      },
+      {
+        "muscle": "LowerLats",
+        "percentage": 20
+      },
+      {
+        "muscle": "UpperLats",
+        "percentage": 10
+      },
+      {
+        "muscle": "PosteriorDelts",
+        "percentage": 10
+      },
+      {
+        "muscle": "ShortHeadBiceps",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "4b1b3db2-a5a8-4719-82a0-3ef07fd6109c",
+    "name": "Barbell Back Squat",
+    "equipment": "Barbell",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": "VastusLateralis",
+        "percentage": 20
+      },
+      {
+        "muscle": "VastusMedialis",
+        "percentage": 15
+      },
+      {
+        "muscle": "VastusIntermedius",
+        "percentage": 15
+      },
+      {
+        "muscle": "RectusFemoris",
+        "percentage": 5
+      },
+      {
+        "muscle": "GluteusMaximus",
+        "percentage": 30
+      },
+      {
+        "muscle": "AdductorMagnus",
+        "percentage": 10
+      },
+      {
+        "muscle": "ErectorSpinae",
+        "percentage": 5
+      }
+    ]
+  },
+  {
+    "id": "bfe93e0f-822e-4bed-8af3-0a22dad85701",
+    "name": "Barbell Front Squat",
+    "equipment": "Barbell",
+    "difficulty": "Advanced",
+    "muscles": [
+      {
+        "muscle": "VastusLateralis",
+        "percentage": 25
+      },
+      {
+        "muscle": "VastusMedialis",
+        "percentage": 20
+      },
+      {
+        "muscle": "VastusIntermedius",
+        "percentage": 20
+      },
+      {
+        "muscle": "RectusFemoris",
+        "percentage": 5
+      },
+      {
+        "muscle": "GluteusMaximus",
+        "percentage": 20
+      },
+      {
+        "muscle": "ErectorSpinae",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "8e37768b-c541-4a47-9ee0-e990f577c288",
+    "name": "Leg Press",
+    "equipment": "Machine",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "VastusLateralis",
+        "percentage": 25
+      },
+      {
+        "muscle": "VastusMedialis",
+        "percentage": 20
+      },
+      {
+        "muscle": "VastusIntermedius",
+        "percentage": 20
+      },
+      {
+        "muscle": "RectusFemoris",
+        "percentage": 5
+      },
+      {
+        "muscle": "GluteusMaximus",
+        "percentage": 20
+      },
+      {
+        "muscle": "AdductorMagnus",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "8d6651cb-2ba3-449d-8ce9-710a7bcc3789",
+    "name": "Leg Extension",
+    "equipment": "Machine",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "RectusFemoris",
+        "percentage": 25
+      },
+      {
+        "muscle": "VastusLateralis",
+        "percentage": 30
+      },
+      {
+        "muscle": "VastusMedialis",
+        "percentage": 25
+      },
+      {
+        "muscle": "VastusIntermedius",
+        "percentage": 20
+      }
+    ]
+  },
+  {
+    "id": "8e3232f6-9c01-4eed-9ccf-301c612e09f2",
+    "name": "Romanian Deadlift",
+    "equipment": "Barbell",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": "BicepsFemoris",
+        "percentage": 20
+      },
+      {
+        "muscle": "Semitendinosus",
+        "percentage": 15
+      },
+      {
+        "muscle": "Semimembranosus",
+        "percentage": 15
+      },
+      {
+        "muscle": "GluteusMaximus",
+        "percentage": 30
+      },
+      {
+        "muscle": "AdductorMagnus",
+        "percentage": 10
+      },
+      {
+        "muscle": "ErectorSpinae",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "c8080d04-7d86-49d3-8474-6f4274a03878",
+    "name": "Lying Leg Curl",
+    "equipment": "Machine",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "BicepsFemoris",
+        "percentage": 35
+      },
+      {
+        "muscle": "Semitendinosus",
+        "percentage": 30
+      },
+      {
+        "muscle": "Semimembranosus",
+        "percentage": 25
+      },
+      {
+        "muscle": "Gastrocnemius",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "d5dace54-a5e3-4640-94b5-1ae69d07468a",
+    "name": "Walking Lunge",
+    "equipment": "Dumbbell",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": "GluteusMaximus",
+        "percentage": 35
+      },
+      {
+        "muscle": "VastusLateralis",
+        "percentage": 20
+      },
+      {
+        "muscle": "VastusMedialis",
+        "percentage": 15
+      },
+      {
+        "muscle": "VastusIntermedius",
+        "percentage": 10
+      },
+      {
+        "muscle": "GluteusMedius",
+        "percentage": 10
+      },
+      {
+        "muscle": "AdductorMagnus",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "2198cfbe-1482-4b3d-bc45-4daaabe1127d",
+    "name": "Barbell Hip Thrust",
+    "equipment": "Barbell",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": "GluteusMaximus",
+        "percentage": 65
+      },
+      {
+        "muscle": "BicepsFemoris",
+        "percentage": 10
+      },
+      {
+        "muscle": "Semitendinosus",
+        "percentage": 5
+      },
+      {
+        "muscle": "AdductorMagnus",
+        "percentage": 10
+      },
+      {
+        "muscle": "VastusLateralis",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "1279b727-7368-4794-a65b-05046c60fd84",
+    "name": "Standing Calf Raise",
+    "equipment": "Machine",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "Gastrocnemius",
+        "percentage": 70
+      },
+      {
+        "muscle": "Soleus",
+        "percentage": 30
+      }
+    ]
+  },
+  {
+    "id": "3df57d38-6a37-4993-8bdb-cecd838efbb2",
+    "name": "Seated Calf Raise",
+    "equipment": "Machine",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "Soleus",
+        "percentage": 75
+      },
+      {
+        "muscle": "Gastrocnemius",
+        "percentage": 25
+      }
+    ]
+  },
+  {
+    "id": "919991ec-1bde-4fcb-a69e-7ba91234f86e",
+    "name": "Hip Abduction Machine",
+    "equipment": "Machine",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "GluteusMedius",
+        "percentage": 65
+      },
+      {
+        "muscle": "GluteusMinimus",
+        "percentage": 35
+      }
+    ]
+  },
+  {
+    "id": "62072f18-f4b1-4c29-beac-a5c597f79eeb",
+    "name": "Hip Adduction Machine",
+    "equipment": "Machine",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "AdductorMagnus",
+        "percentage": 35
+      },
+      {
+        "muscle": "AdductorLongus",
+        "percentage": 35
+      },
+      {
+        "muscle": "Gracilis",
+        "percentage": 15
+      },
+      {
+        "muscle": "Pectineus",
+        "percentage": 15
+      }
+    ]
+  },
+  {
+    "id": "ff64b319-2f64-49f8-ae5c-e7d37e03678e",
+    "name": "Barbell Overhead Press",
+    "equipment": "Barbell",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": "AnteriorDelts",
+        "percentage": 50
+      },
+      {
+        "muscle": "LateralDelts",
+        "percentage": 20
+      },
+      {
+        "muscle": "LateralHeadTriceps",
+        "percentage": 15
+      },
+      {
+        "muscle": "LongHeadTriceps",
+        "percentage": 5
+      },
+      {
+        "muscle": "UpperTraps",
+        "percentage": 5
+      },
+      {
+        "muscle": "SerratusAnterior",
+        "percentage": 5
+      }
+    ]
+  },
+  {
+    "id": "05cf63f5-58c3-47ee-92ec-d40536b1a38c",
+    "name": "Seated Dumbbell Shoulder Press",
+    "equipment": "Dumbbell",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "AnteriorDelts",
+        "percentage": 50
+      },
+      {
+        "muscle": "LateralDelts",
+        "percentage": 25
+      },
+      {
+        "muscle": "LateralHeadTriceps",
+        "percentage": 15
+      },
+      {
+        "muscle": "UpperTraps",
+        "percentage": 5
+      },
+      {
+        "muscle": "SerratusAnterior",
+        "percentage": 5
+      }
+    ]
+  },
+  {
+    "id": "bf615694-817b-49b5-a183-4bacd81913c8",
+    "name": "Dumbbell Lateral Raise",
+    "equipment": "Dumbbell",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "LateralDelts",
+        "percentage": 80
+      },
+      {
+        "muscle": "AnteriorDelts",
+        "percentage": 10
+      },
+      {
+        "muscle": "UpperTraps",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "78b4679a-58fb-402f-87d8-6d6efe4d5fe9",
+    "name": "Cable Lateral Raise",
+    "equipment": "Cable",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "LateralDelts",
+        "percentage": 85
+      },
+      {
+        "muscle": "AnteriorDelts",
+        "percentage": 5
+      },
+      {
+        "muscle": "UpperTraps",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "a4a42002-133a-4943-a1a5-5ed7fc3e1ccd",
+    "name": "Dumbbell Front Raise",
+    "equipment": "Dumbbell",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "AnteriorDelts",
+        "percentage": 80
+      },
+      {
+        "muscle": "ClavicularHead",
+        "percentage": 10
+      },
+      {
+        "muscle": "LateralDelts",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "38450494-f139-4fa9-83f9-1b1320739f2a",
+    "name": "Reverse Pec Deck",
+    "equipment": "Machine",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "PosteriorDelts",
+        "percentage": 65
+      },
+      {
+        "muscle": "Rhomboids",
+        "percentage": 15
+      },
+      {
+        "muscle": "MiddleTraps",
+        "percentage": 20
+      }
+    ]
+  },
+  {
+    "id": "47027873-59c8-45f1-94fb-eb7e4dc4dab2",
+    "name": "Face Pull",
+    "equipment": "Cable",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "PosteriorDelts",
+        "percentage": 45
+      },
+      {
+        "muscle": "RotatorCuff",
+        "percentage": 25
+      },
+      {
+        "muscle": "MiddleTraps",
+        "percentage": 15
+      },
+      {
+        "muscle": "Rhomboids",
+        "percentage": 15
+      }
+    ]
+  },
+  {
+    "id": "4431e6c0-03c2-48b4-83fb-736292e38887",
+    "name": "Cable External Rotation",
+    "equipment": "Cable",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "RotatorCuff",
+        "percentage": 90
+      },
+      {
+        "muscle": "PosteriorDelts",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "f855bd24-725d-497b-bfc0-a9bd1961493e",
+    "name": "Barbell Curl",
+    "equipment": "Barbell",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "ShortHeadBiceps",
+        "percentage": 40
+      },
+      {
+        "muscle": "LongHeadBiceps",
+        "percentage": 35
+      },
+      {
+        "muscle": "Brachialis",
+        "percentage": 20
+      },
+      {
+        "muscle": "ForearmFlexors",
+        "percentage": 5
+      }
+    ]
+  },
+  {
+    "id": "455add59-65a2-4990-87b3-f5168864a5c0",
+    "name": "Incline Dumbbell Curl",
+    "equipment": "Dumbbell",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": "LongHeadBiceps",
+        "percentage": 55
+      },
+      {
+        "muscle": "ShortHeadBiceps",
+        "percentage": 25
+      },
+      {
+        "muscle": "Brachialis",
+        "percentage": 20
+      }
+    ]
+  },
+  {
+    "id": "af87f02a-f901-4149-9d04-f574375ac5ba",
+    "name": "Preacher Curl",
+    "equipment": "Machine",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "ShortHeadBiceps",
+        "percentage": 55
+      },
+      {
+        "muscle": "LongHeadBiceps",
+        "percentage": 20
+      },
+      {
+        "muscle": "Brachialis",
+        "percentage": 25
+      }
+    ]
+  },
+  {
+    "id": "7216fd5b-cee8-4f42-a870-91b4def3dfc4",
+    "name": "Hammer Curl",
+    "equipment": "Dumbbell",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "Brachialis",
+        "percentage": 40
+      },
+      {
+        "muscle": "Brachioradialis",
+        "percentage": 35
+      },
+      {
+        "muscle": "LongHeadBiceps",
+        "percentage": 25
+      }
+    ]
+  },
+  {
+    "id": "4a332476-6b82-4f03-aa3a-55d96b88b34f",
+    "name": "Cable Triceps Pushdown",
+    "equipment": "Cable",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "LateralHeadTriceps",
+        "percentage": 45
+      },
+      {
+        "muscle": "MedialHeadTriceps",
+        "percentage": 35
+      },
+      {
+        "muscle": "LongHeadTriceps",
+        "percentage": 20
+      }
+    ]
+  },
+  {
+    "id": "57928749-f3a1-4982-a068-61debf5fb7e5",
+    "name": "Overhead Cable Triceps Extension",
+    "equipment": "Cable",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "LongHeadTriceps",
+        "percentage": 60
+      },
+      {
+        "muscle": "LateralHeadTriceps",
+        "percentage": 20
+      },
+      {
+        "muscle": "MedialHeadTriceps",
+        "percentage": 20
+      }
+    ]
+  },
+  {
+    "id": "c33da591-333c-482e-847d-c40f89f9449a",
+    "name": "Skull Crusher",
+    "equipment": "Barbell",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": "LongHeadTriceps",
+        "percentage": 45
+      },
+      {
+        "muscle": "LateralHeadTriceps",
+        "percentage": 30
+      },
+      {
+        "muscle": "MedialHeadTriceps",
+        "percentage": 25
+      }
+    ]
+  },
+  {
+    "id": "868d67b6-8fa1-440d-8f41-45631045b92f",
+    "name": "Close-Grip Bench Press",
+    "equipment": "Barbell",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": "LateralHeadTriceps",
+        "percentage": 25
+      },
+      {
+        "muscle": "MedialHeadTriceps",
+        "percentage": 20
+      },
+      {
+        "muscle": "LongHeadTriceps",
+        "percentage": 10
+      },
+      {
+        "muscle": "SternocostalHead",
+        "percentage": 30
+      },
+      {
+        "muscle": "AnteriorDelts",
+        "percentage": 15
+      }
+    ]
+  },
+  {
+    "id": "40c41d02-4e7a-414d-9652-ed9e726aa151",
+    "name": "Barbell Wrist Curl",
+    "equipment": "Barbell",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "ForearmFlexors",
+        "percentage": 100
+      }
+    ]
+  },
+  {
+    "id": "35e63c49-a60c-446f-8b05-40d1f0fea743",
+    "name": "Barbell Reverse Wrist Curl",
+    "equipment": "Barbell",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "ForearmExtensors",
+        "percentage": 100
+      }
+    ]
+  },
+  {
+    "id": "7cf6ac76-188f-47f8-90b5-0822b4a8ff8f",
+    "name": "Reverse Curl",
+    "equipment": "Barbell",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "Brachioradialis",
+        "percentage": 45
+      },
+      {
+        "muscle": "ForearmExtensors",
+        "percentage": 30
+      },
+      {
+        "muscle": "Brachialis",
+        "percentage": 25
+      }
+    ]
+  },
+  {
+    "id": "437edc58-ab92-4467-9538-2a40244c4b4b",
+    "name": "Farmer's Carry",
+    "equipment": "Dumbbell",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "ForearmFlexors",
+        "percentage": 50
+      },
+      {
+        "muscle": "UpperTraps",
+        "percentage": 30
+      },
+      {
+        "muscle": "Obliques",
+        "percentage": 10
+      },
+      {
+        "muscle": "TransverseAbdominis",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "c38300b9-ef7f-431c-a9df-dd69551ba1dc",
+    "name": "Crunch",
+    "equipment": "Bodyweight",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "UpperAbs",
+        "percentage": 75
+      },
+      {
+        "muscle": "LowerAbs",
+        "percentage": 15
+      },
+      {
+        "muscle": "Obliques",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "68ed53b8-ed3d-4268-af23-f194384dbc9f",
+    "name": "Cable Crunch",
+    "equipment": "Cable",
+    "difficulty": "Intermediate",
+    "muscles": [
+      {
+        "muscle": "UpperAbs",
+        "percentage": 60
+      },
+      {
+        "muscle": "LowerAbs",
+        "percentage": 25
+      },
+      {
+        "muscle": "Obliques",
+        "percentage": 15
+      }
+    ]
+  },
+  {
+    "id": "7d2203ab-53b5-4dd1-a740-159e7b5ffa91",
+    "name": "Hanging Leg Raise",
+    "equipment": "Bodyweight",
+    "difficulty": "Advanced",
+    "muscles": [
+      {
+        "muscle": "LowerAbs",
+        "percentage": 45
+      },
+      {
+        "muscle": "Iliopsoas",
+        "percentage": 35
+      },
+      {
+        "muscle": "UpperAbs",
+        "percentage": 10
+      },
+      {
+        "muscle": "ForearmFlexors",
+        "percentage": 10
+      }
+    ]
+  },
+  {
+    "id": "efc802e5-d884-404f-b9c5-11fe7d507d9a",
+    "name": "Reverse Crunch",
+    "equipment": "Bodyweight",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "LowerAbs",
+        "percentage": 60
+      },
+      {
+        "muscle": "UpperAbs",
+        "percentage": 20
+      },
+      {
+        "muscle": "Iliopsoas",
+        "percentage": 20
+      }
+    ]
+  },
+  {
+    "id": "d3430f44-c485-48e4-a6cc-d638eeaec8c6",
+    "name": "Plank",
+    "equipment": "Bodyweight",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "TransverseAbdominis",
+        "percentage": 45
+      },
+      {
+        "muscle": "UpperAbs",
+        "percentage": 20
+      },
+      {
+        "muscle": "LowerAbs",
+        "percentage": 20
+      },
+      {
+        "muscle": "Obliques",
+        "percentage": 15
+      }
+    ]
+  },
+  {
+    "id": "46681d01-0d83-43eb-ac13-48ae4a07c3fd",
+    "name": "Side Plank",
+    "equipment": "Bodyweight",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "Obliques",
+        "percentage": 65
+      },
+      {
+        "muscle": "TransverseAbdominis",
+        "percentage": 20
+      },
+      {
+        "muscle": "GluteusMedius",
+        "percentage": 15
+      }
+    ]
+  },
+  {
+    "id": "58e13a0c-9f37-4ca7-93dc-60bfe8ef5d22",
+    "name": "Russian Twist",
+    "equipment": "Bodyweight",
+    "difficulty": "Beginner",
+    "muscles": [
+      {
+        "muscle": "Obliques",
+        "percentage": 65
+      },
+      {
+        "muscle": "UpperAbs",
+        "percentage": 20
+      },
+      {
+        "muscle": "Iliopsoas",
+        "percentage": 15
+      }
+    ]
+  },
+  {
+    "id": "29c800cd-c38e-4709-a914-662effefcbed",
+    "name": "Ab Wheel Rollout",
+    "equipment": "Ab Wheel",
+    "difficulty": "Advanced",
+    "muscles": [
+      {
+        "muscle": "UpperAbs",
+        "percentage": 30
+      },
+      {
+        "muscle": "LowerAbs",
+        "percentage": 30
+      },
+      {
+        "muscle": "TransverseAbdominis",
+        "percentage": 25
+      },
+      {
+        "muscle": "UpperLats",
+        "percentage": 15
+      }
+    ]
+  }
+]

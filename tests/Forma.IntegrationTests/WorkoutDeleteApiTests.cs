@@ -113,7 +113,7 @@ public class WorkoutDeleteApiTests
         // The exercise catalog is not touched by the cascade.
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<FormaDbContext>();
-        Assert.Equal(12, await db.Set<Exercise>().CountAsync());
+        Assert.Equal(62, await db.Set<Exercise>().CountAsync());
     }
 
     [Fact]

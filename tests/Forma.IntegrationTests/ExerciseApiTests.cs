@@ -47,7 +47,7 @@ public class ExerciseApiTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var exercises = await response.Content.ReadFromJsonAsync<List<ExerciseResponse>>();
-        Assert.Equal(12, exercises!.Count);
+        Assert.Equal(62, exercises!.Count);
 
         var benchPress = Assert.Single(exercises, e => e.Id == BarbellBenchPressId);
         Assert.Equal("Barbell Bench Press", benchPress.Name);
@@ -65,7 +65,8 @@ public class ExerciseApiTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var exercises = await response.Content.ReadFromJsonAsync<List<ExerciseResponse>>();
         Assert.NotEmpty(exercises!);
-        Assert.True(exercises!.Count < 12, "The chest flies do not work the triceps, so they must be left out.");
+        var all = await _client.GetFromJsonAsync<List<ExerciseResponse>>("/api/exercises");
+        Assert.True(exercises!.Count < all!.Count, "The chest flies do not work the triceps, so they must be left out.");
         Assert.All(exercises, e => Assert.Contains(e.Muscles, m => m.MuscleName == "LateralHeadTriceps"));
     }
 
@@ -82,5 +83,20 @@ public class ExerciseApiTests
         Assert.StartsWith("application/problem+json", response.Content.Headers.ContentType?.ToString());
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal(400, doc.RootElement.GetProperty("status").GetInt32());
+    }
+
+    [Fact]
+    public async Task EverySeededExercise_HasMusclePercentagesThatAddUpTo100()
+    {
+        await SignInAsync();
+
+        var exercises = await _client.GetFromJsonAsync<List<ExerciseResponse>>("/api/exercises");
+
+        Assert.NotEmpty(exercises!);
+        Assert.All(exercises!, e =>
+        {
+            var total = e.Muscles.Sum(m => m.PercentageContribution);
+            Assert.True(total == 100, $"{e.Name} adds up to {total}, not 100.");
+        });
     }
 }
