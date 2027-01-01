@@ -8,4 +8,5 @@ public interface IWorkoutService
     Task<WorkoutListResponse> GetWorkoutsAsync(Guid userId, int page, int pageSize);
     Task<WorkoutResponse> GetWorkoutByIdAsync(Guid userId, Guid workoutId);
     Task<WorkoutResponse> UpdateWorkoutAsync(Guid userId, Guid workoutId, UpdateWorkoutRequest request);
+    Task DeleteWorkoutAsync(Guid userId, Guid workoutId);
 }

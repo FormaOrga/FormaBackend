@@ -21,4 +21,6 @@ public interface IWorkoutRepository
     Task<int> GetSetCountAsync(Guid workoutExerciseId); // used to auto-assign SetNumber
     Task<Workout?> GetByClientIdWithDetailsAsync(Guid userId, Guid clientId);
     void RemoveWorkoutExercises(IEnumerable<WorkoutExercise> workoutExercises);
+    // Deletes the workout (and its exercises and sets) when it belongs to the user. Returns false if nothing was deleted.
+    Task<bool> DeleteAsync(Guid userId, Guid workoutId);
 }
