@@ -38,5 +38,6 @@
 
 	<ItemGroup>
 		<EmbeddedResource Include="Persistence\SeedData\exercises.json" />
+		<EmbeddedResource Include="Persistence\SeedData\foods.json" />
 	</ItemGroup>
 </Project>
