@@ -4,7 +4,7 @@
 
 Forma is an ASP.NET Core Web API backend for a fitness tracking mobile app (Flutter frontend), built with Clean Architecture. It manages workouts, nutrition, hydration, and user profiles, with planned AI-driven coaching features that reason over a user's training and nutrition history.
 
-> **Status:** early stage. Authentication, profile pictures, the exercise list, workouts, and water intake logging work. Nutrition is modeled but not exposed through the API yet. For a detailed, code-verified description of the project and its known issues, see [Forma.md](Forma.md).
+> **Status:** early stage. Authentication, profile pictures, the exercise list, workouts, and water intake logging work. 135 common foods are seeded with nutrition values, but nutrition is not exposed through the API yet. For a detailed, code-verified description of the project and its known issues, see [Forma.md](Forma.md).
 
 ---
 
@@ -80,7 +80,7 @@ dotnet build
 dotnet run --project Forma.Api --launch-profile https
 ```
 
-In Development, the app applies pending database migrations automatically at startup and seeds the exercise data (12 chest exercises) on an empty database. In other environments, apply migrations yourself:
+In Development, the app applies pending database migrations automatically at startup and seeds the exercises (62) and food items (135, with nutrition values per 100 g) from embedded JSON files using fixed GUIDs. Re-running the seeder only inserts missing rows, so restarts never duplicate data. In other environments, apply migrations yourself:
 
 ```bash
 dotnet ef database update --project Forma.Infrastructure --startup-project Forma.Api
@@ -217,13 +217,13 @@ Every error from every endpoint uses the same ProblemDetails JSON shape. The mes
 ]
 ```
 
-The example shows one of the 12 exercises.
+The example shows one of the 62 seeded exercises.
 
 ### Workouts
 
 - `POST /api/workouts/sync` _(authenticated)_ — creates a workout with its exercises and sets in one request. Every call creates a new workout; it is not idempotent yet
 - Set types: Normal, WarmUp, DropSet, SuperSet, FailureSet, Right, Left (the last two are for single-limb sets), plus optional RPE and rest time per set
-- 12 chest exercises are seeded with fixed ids, each mapped to muscles with percentage contributions
+- 62 exercises are seeded with fixed ids, each mapped to muscles with percentage contributions
 - `GET /api/workouts/{id}` _(authenticated)_ — returns one workout with its exercises and sets. An unknown id returns 404. Another user's workout currently returns 403 (see [Forma.md](Forma.md), KI-18)
 - `GET /api/workouts?page=1&pageSize=20` _(authenticated)_ — lists the current user's workouts, newest first, with the number of exercises and sets in each, plus `totalCount`, `page`, `pageSize`, and `totalPages`. `page` must be at least 1 and `pageSize` between 1 and 50 (defaults: 1 and 20), otherwise the response is a 400 ProblemDetails. The counts are calculated by the database, so the sets are never loaded just to count them
 
@@ -266,7 +266,7 @@ The example shows one of the 12 exercises.
 - **User** — profile data, training goal (`Goal` enum), gender, physical stats
 - **Workout / WorkoutExercise / Set** — full workout logging structure
 - **Exercise / ExerciseMuscleInvolvement** — exercises mapped to muscles with percentage contribution, designed for future AI-driven muscle activation analysis
-- **Meal / FoodItem / MealFoodItem** — nutrition logging model with macro and micronutrient values (no API yet)
+- **Meal / FoodItem / MealFoodItem** — nutrition logging model; 135 common foods are seeded from `Persistence/SeedData/foods.json` with fixed ids and nutrition values per 100 g (calories in kcal, macros and fiber/sugar in g, minerals and cholesterol in mg, vitamins A/B12/D/K in µg, vitamins B6/C/E in mg). No food/meal API yet
 - **WaterIntake** — hydration logging model exposed through `POST /api/hydration`
 - **HydrationService** — calculates a user's daily water target from body weight and workout duration, and logs water intake
 

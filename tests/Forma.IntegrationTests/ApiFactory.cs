@@ -40,7 +40,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             {
                 using var scope = Services.CreateScope();
                 var db = scope.ServiceProvider.GetRequiredService<FormaDbContext>();
-                if (await db.Set<Exercise>().AnyAsync())
+                if (await db.Set<Exercise>().AnyAsync() && await db.Set<FoodItem>().AnyAsync())
                     return;
             }
             catch (Exception)
@@ -51,7 +51,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             await Task.Delay(250);
         }
 
-        throw new InvalidOperationException("The exercise seed data did not appear within 30 seconds.");
+        throw new InvalidOperationException("The exercise and food seed data did not appear within 30 seconds.");
     }
 
     async Task IAsyncLifetime.DisposeAsync() => await _database.DisposeAsync();
