@@ -32,8 +32,13 @@ public class AuthService : IAuthService
     {
         var existingUser = await _userRepository.GetByEmailAsync(email);
         if (existingUser is not null)
-            throw new ConflictException("Email is already registered.");
+        {
+            // Do not reveal whether the email is registered: the API answers identically.
+            // We simply do not issue another registration code to an existing account.
+            return;
+        }
 
+        // GenerateOtp enforces the per-email resend cooldown and throws TooManyRequestsException.
         var otp = _otpService.GenerateOtp(email);
 
         await _emailSender.SendAsync(
@@ -74,6 +79,10 @@ public class AuthService : IAuthService
 
         await _userRepository.AddAsync(user);
         await _userRepository.SaveChangesAsync();
+
+        // Registration consumed the verification: remove the flag so it cannot register
+        // a second account within its 15-minute lifetime.
+        _otpService.ClearVerified(request.Email);
 
         var (token, expiration) = _tokenGenerator.GenerateToken(user);
 

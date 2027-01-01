@@ -19,7 +19,8 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> SendOtp(SendOtpRequest request)
     {
         await _authService.SendOtpAsync(request.Email);
-        return Ok(new { message = "OTP sent successfully." });
+        // Deliberately generic: the response must not reveal whether the email is registered.
+        return Ok(new { message = "If the email is available, a verification code has been sent." });
     }
 
     [HttpPost("verify-otp")]
