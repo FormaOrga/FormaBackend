@@ -201,4 +201,13 @@ public async Task<WorkoutResponse> GetWorkoutByIdAsync(Guid userId, Guid workout
         TotalExercises = workout.TotalExercises,
         TotalSets = workout.TotalSets
     };
+
+    public async Task DeleteWorkoutAsync(Guid userId, Guid workoutId)
+    {
+        var deleted = await _workoutRepository.DeleteAsync(userId, workoutId);
+
+        // Someone else's workout gets the same answer as a missing one (KI-18).
+        if (!deleted)
+            throw new NotFoundException("Workout not found.");
+    }
 }

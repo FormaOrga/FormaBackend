@@ -113,4 +113,14 @@ public class WorkoutRepository : IWorkoutRepository
         // Their sets are deleted with them (cascade).
         _context.WorkoutExercises.RemoveRange(workoutExercises);
     }
+
+    public async Task<bool> DeleteAsync(Guid userId, Guid workoutId)
+    {
+        // One statement. The exercises and sets are removed by the database (ON DELETE CASCADE).
+        var deleted = await _context.Workouts
+            .Where(w => w.Id == workoutId && w.UserId == userId)
+            .ExecuteDeleteAsync();
+
+        return deleted > 0;
+    }
 }

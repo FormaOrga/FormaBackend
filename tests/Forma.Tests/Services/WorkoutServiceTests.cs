@@ -421,4 +421,43 @@ public class WorkoutServiceTests
         _workouts.DidNotReceive().RemoveWorkoutExercises(Arg.Any<IEnumerable<WorkoutExercise>>());
         await _workouts.DidNotReceive().SaveChangesAsync();
     }
+
+    [Fact]
+    public async Task DeleteWorkoutAsync_Succeeds_WhenTheRepositoryDeletedTheWorkout()
+    {
+        var userId = Guid.NewGuid();
+        var workoutId = Guid.NewGuid();
+        _workouts.DeleteAsync(userId, workoutId).Returns(true);
+
+        var exception = await Record.ExceptionAsync(() => _sut.DeleteWorkoutAsync(userId, workoutId));
+
+        Assert.Null(exception);
+        await _workouts.Received(1).DeleteAsync(userId, workoutId);
+    }
+
+    [Fact]
+    public async Task DeleteWorkoutAsync_ThrowsNotFound_WhenNothingWasDeleted()
+    {
+        var userId = Guid.NewGuid();
+        var workoutId = Guid.NewGuid();
+        _workouts.DeleteAsync(userId, workoutId).Returns(false);
+
+        var ex = await Assert.ThrowsAsync<NotFoundException>(() => _sut.DeleteWorkoutAsync(userId, workoutId));
+
+        Assert.Equal("Workout not found.", ex.Message);
+    }
+
+    [Fact]
+    public async Task DeleteWorkoutAsync_AsksTheRepositoryToDeleteOnlyForTheCurrentUser()
+    {
+        var userId = Guid.NewGuid();
+        var workoutId = Guid.NewGuid();
+        _workouts.DeleteAsync(Arg.Any<Guid>(), Arg.Any<Guid>()).Returns(false);
+        _workouts.DeleteAsync(userId, workoutId).Returns(true);
+
+        await _sut.DeleteWorkoutAsync(userId, workoutId);
+
+        // The user id is part of the query, so a stranger can never delete this workout.
+        await _workouts.DidNotReceive().DeleteAsync(Arg.Is<Guid>(id => id != userId), Arg.Any<Guid>());
+    }
 }

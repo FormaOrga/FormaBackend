@@ -48,4 +48,12 @@ public class WorkoutController : ControllerBase
         var response = await _workoutService.UpdateWorkoutAsync(userId, id, request);
         return Ok(response);
     }
+
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> DeleteWorkout([FromRoute] Guid id)
+    {
+        var userId = GetCurrentUserId();
+        await _workoutService.DeleteWorkoutAsync(userId, id);
+        return NoContent();
+    }
 }
