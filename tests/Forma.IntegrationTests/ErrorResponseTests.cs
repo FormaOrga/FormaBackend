@@ -32,6 +32,7 @@ public class ErrorResponseTests
         { new UnauthorizedAccessException("unauthorized access"), 401 },
         { new NotFoundException("not found"), 404 },
         { new ForbiddenException("forbidden"), 403 },
+        { new TooManyRequestsException("slow down", 30), 429 },
         { new ArgumentException("bad argument"), 400 },
         { new InvalidOperationException("boom"), 500 },
     };
@@ -124,13 +125,22 @@ public class ErrorResponseTests
     }
 
     [Fact]
-    public async Task ConflictFromService_ReturnsProblemDetails_With409()
+    public async Task SendOtp_ForARegisteredEmail_DoesNotRevealTheAccountWithA409()
     {
         var email = AuthApi.NewEmail();
         await AuthApi.RegisterAsync(_factory, _client, email);
 
         var response = await _client.PostAsJsonAsync("/api/auth/send-otp", new { email });
 
-        await AssertProblemDetailsAsync(response, HttpStatusCode.Conflict);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task TooManyRequests_SetsTheRetryAfterHeader()
+    {
+        var (context, _) = await RunMiddlewareAsync(new TooManyRequestsException("wait", 42));
+
+        Assert.Equal(StatusCodes.Status429TooManyRequests, context.Response.StatusCode);
+        Assert.Equal("42", context.Response.Headers.RetryAfter.ToString());
     }
 }

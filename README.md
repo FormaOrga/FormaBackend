@@ -144,10 +144,11 @@ Stop the running API before running the tests, otherwise the build fails because
 ### Authentication & Email Verification
 
 - OTP-based email verification flow (Pattern A — verify before account creation):
-  1. `POST /api/auth/send-otp` — sends a 6-digit OTP to the provided email
-  2. `POST /api/auth/verify-otp` — verifies the OTP (single-use, 10-minute expiry)
-  3. `POST /api/auth/register` — creates the account only if the email was verified
+  1. `POST /api/auth/send-otp` — sends a 6-digit cryptographically random OTP to a **new** email; answers with the same generic `200` for already-registered emails (no account enumeration, no code sent to an existing account). Requests for the same email are throttled to one code per 60 s (`429` + `Retry-After`)
+  2. `POST /api/auth/verify-otp` — verifies the OTP (single-use, 10-minute expiry); 5 wrong guesses burn the code, so brute force is blocked and a new code is required
+  3. `POST /api/auth/register` — creates the account only if the email was verified; the verified flag is cleared immediately after registration, so it cannot be reused
   4. `POST /api/auth/login` — authenticates and returns a JWT
+- OTPs are generated with `RandomNumberGenerator` (range `100000`–`999999`, inclusive) and compared in constant time
 - Passwords hashed with **BCrypt**, never stored or returned in plain text
 - JWT generation with configurable issuer, audience, secret, and expiry (`JwtSettings:ExpiryMinutes`, default 60)
 - Request validation with **FluentValidation** (registration, login, OTP, and workout requests)
@@ -291,11 +292,11 @@ The example shows one of the 62 seeded exercises.
 ## 🔐 Security Notes
 
 - The JWT secret, database password, and email credentials are kept out of source control via **.NET User Secrets** (local development) or the git-ignored `.env` file (Docker); `appsettings.json` contains only empty placeholders
-- Login error messages are intentionally generic ("Invalid email or password") to avoid leaking which accounts exist
-- OTPs are single-use and stored only in memory (no DB persistence), with a short-lived "verified" flag bridging OTP verification and final registration
+- Login and OTP-send responses are intentionally generic to avoid leaking which accounts exist; `send-otp` returns the same `200` for registered and new emails
+- OTPs are cryptographically random, single-use, stored only in memory (no DB persistence), expire after 10 minutes, allow 5 wrong guesses before the code is burned, and are rate-limited to one send per email per 60 seconds; the short-lived "verified" flag is deleted as soon as registration succeeds
 - Unexpected errors never return exception details to the client
 - CORS allows no browser origin unless one is configured
-- Known security gaps are tracked in [Forma.md](Forma.md) (for example OTP hardening, a unique email index, refresh tokens, and rate limiting)
+- Known security gaps are tracked in [Forma.md](Forma.md) (for example moving OTP state to Redis, a unique email index, refresh tokens, and broader rate limiting)
 
 ---
 
@@ -303,7 +304,8 @@ The example shows one of the 62 seeded exercises.
 
 - [ ] Finish workouts: idempotent sync, update and delete
 - [x] Daily macro/micro summary for a date — `GET /api/meals/summary?date=` (meal logging, listing, and food search are done)
-- [ ] Refresh token support and OTP hardening
+- [x] OTP hardening (KI-11): secure RNG, attempt lockout, send throttle, one-time verified flag, non-revealing send
+- [ ] Refresh token support
 - [ ] `IAIService` — AI-generated coaching advice based on user training/nutrition data
 - [ ] More automated tests (unit and integration tests exist; coverage is still small)
 - [ ] Rate limiting, and a branch rule that requires the CI check before merging

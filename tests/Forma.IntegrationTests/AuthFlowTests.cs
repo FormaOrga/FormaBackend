@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Forma.Application.DTOs.Auth;
 using Forma.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -73,13 +74,21 @@ public class AuthFlowTests
     }
 
     [Fact]
-    public async Task SendOtp_ForAnAlreadyRegisteredEmail_Returns409()
+    public async Task SendOtp_ForAnAlreadyRegisteredEmail_ReturnsTheSameSuccess_AndSendsNoNewCode()
     {
         var email = AuthApi.NewEmail();
         await AuthApi.RegisterAsync(_factory, _client, email);
 
+        // The code captured during registration is the last email this address received.
+        var codeBefore = _factory.Emails.GetLastOtp(email);
+
         var response = await _client.PostAsJsonAsync("/api/auth/send-otp", new { email });
 
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Contains("If the email is available", body.GetProperty("message").GetString());
+
+        // No new code was generated/sent for the existing account.
+        Assert.Equal(codeBefore, _factory.Emails.GetLastOtp(email));
     }
 }

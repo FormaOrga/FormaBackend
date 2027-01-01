@@ -42,6 +42,7 @@ public class ExceptionHandlingMiddleware
             NotFoundException => (StatusCodes.Status404NotFound, ex.Message),
             ArgumentException => (StatusCodes.Status400BadRequest, ex.Message),
             ForbiddenException => (StatusCodes.Status403Forbidden, ex.Message),
+            TooManyRequestsException => (StatusCodes.Status429TooManyRequests, ex.Message),
             _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred.")
         };
 
@@ -49,6 +50,9 @@ public class ExceptionHandlingMiddleware
             _logger.LogError(ex, "Unhandled exception occurred.");
 
         context.Response.StatusCode = statusCode;
+
+        if (ex is TooManyRequestsException { RetryAfterSeconds: { } retryAfterSeconds })
+            context.Response.Headers.RetryAfter = retryAfterSeconds.ToString();
 
         var written = await _problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {

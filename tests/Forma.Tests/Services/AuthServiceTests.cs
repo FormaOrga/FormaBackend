@@ -102,17 +102,34 @@ public class AuthServiceTests
             u.PasswordHash == "hashed-password"));
         await _users.Received(1).SaveChangesAsync();
 
+        // The verified flag is consumed by registration and must not be reusable.
+        _otp.Received(1).ClearVerified("new@example.com");
+
         Assert.Equal("jwt-token", result.Token);
         Assert.Equal("new@example.com", result.Email);
     }
 
 
     [Fact]
-    public async Task SendOtpAsync_ThrowsConflict_WhenEmailAlreadyRegistered()
+    public async Task SendOtpAsync_DoesNotGenerateOrSend_WhenEmailAlreadyRegistered()
     {
         _users.GetByEmailAsync("user@example.com").Returns(CreateUser());
 
-        await Assert.ThrowsAsync<ConflictException>(() => _sut.SendOtpAsync("user@example.com"));
+        // The endpoint must answer successfully (no 409) so it cannot enumerate accounts.
+        await _sut.SendOtpAsync("user@example.com");
+
+        _otp.DidNotReceive().GenerateOtp(Arg.Any<string>());
+        await _email.DidNotReceive().SendAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task SendOtpAsync_PropagatesTheThrottle_AndSendsNoEmail()
+    {
+        _users.GetByEmailAsync("new@example.com").Returns((User?)null);
+        _otp.GenerateOtp("new@example.com")
+            .Returns<string>(_ => throw new TooManyRequestsException("wait", 60));
+
+        await Assert.ThrowsAsync<TooManyRequestsException>(() => _sut.SendOtpAsync("new@example.com"));
 
         await _email.DidNotReceive().SendAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>());
     }
