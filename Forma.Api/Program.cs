@@ -69,11 +69,13 @@ public partial class Program
         builder.Services.AddScoped<DataSeeder>();
         builder.Services.AddScoped<IExerciseRepository, ExerciseRepository>();
         builder.Services.AddScoped<IFoodItemRepository, FoodItemRepository>();
+        builder.Services.AddScoped<IMealRepository, MealRepository>();
         builder.Services.AddScoped<IWorkoutRepository, WorkoutRepository>();
         builder.Services.AddScoped<IWaterIntakeRepository, WaterIntakeRepository>();
         builder.Services.AddScoped<IWorkoutService, WorkoutService>();
         builder.Services.AddScoped<IExerciseService, ExerciseService>();
         builder.Services.AddScoped<IFoodService, FoodService>();
+        builder.Services.AddScoped<IMealService, MealService>();
         builder.Services.AddScoped<IHydrationService, HydrationService>();
 
         builder.Services.AddAuthentication(options =>
