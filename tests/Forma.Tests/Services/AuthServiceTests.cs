@@ -3,6 +3,7 @@ using Forma.Application.Exceptions;
 using Forma.Application.Interfaces;
 using Forma.Application.Services;
 using Forma.Domain.Entities;
+using Forma.Domain.Exceptions;
 using Forma.Domain.Interfaces;
 using NSubstitute;
 using System.Runtime.CompilerServices;
@@ -80,6 +81,22 @@ public class AuthServiceTests
             _sut.RegisterAsync(new RegisterRequest { Email = "user@example.com", Password = "Password1" }));
 
         await _users.DidNotReceive().AddAsync(Arg.Any<User>());
+    }
+
+    [Fact]
+    public async Task RegisterAsync_ThrowsConflict_WhenTheDatabaseRejectsADuplicateEmail()
+    {
+        _otp.IsEmailVerified("race@example.com").Returns(true);
+        _users.GetByEmailAsync("race@example.com").Returns((User?)null);
+        _users.When(u => u.SaveChangesAsync())
+            .Do(_ => throw new DuplicateEntityException("duplicate email"));
+
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            _sut.RegisterAsync(new RegisterRequest { Email = "race@example.com", Password = "Password1" }));
+
+        // The consumed verification flag is cleaned up on the losing registration too.
+        _otp.Received(1).ClearVerified("race@example.com");
+        _tokens.DidNotReceive().GenerateToken(Arg.Any<User>());
     }
 
     [Fact]

@@ -293,10 +293,11 @@ The example shows one of the 62 seeded exercises.
 
 - The JWT secret, database password, and email credentials are kept out of source control via **.NET User Secrets** (local development) or the git-ignored `.env` file (Docker); `appsettings.json` contains only empty placeholders
 - Login and OTP-send responses are intentionally generic to avoid leaking which accounts exist; `send-otp` returns the same `200` for registered and new emails
+- `Users.Email` has a unique database index, so two concurrent registrations with the same email cannot both succeed — the losing request gets a `409` even if both pass the code-level check
 - OTPs are cryptographically random, single-use, stored only in memory (no DB persistence), expire after 10 minutes, allow 5 wrong guesses before the code is burned, and are rate-limited to one send per email per 60 seconds; the short-lived "verified" flag is deleted as soon as registration succeeds
 - Unexpected errors never return exception details to the client
 - CORS allows no browser origin unless one is configured
-- Known security gaps are tracked in [Forma.md](Forma.md) (for example moving OTP state to Redis, a unique email index, refresh tokens, and broader rate limiting)
+- Known security gaps are tracked in [Forma.md](Forma.md) (for example moving OTP state to Redis, refresh tokens, and broader rate limiting)
 
 ---
 

@@ -37,6 +37,12 @@ public class FormaDbContext : DbContext
         modelBuilder.Entity<Workout>()
             .Ignore(w => w.DurationMinutes);
 
+        // Emails are normalized (trim + lowercase) in UserRepository, so the database
+        // uniqueness guarantee matches the application's email comparison.
+        modelBuilder.Entity<User>()
+            .HasIndex(u => u.Email)
+            .IsUnique();
+
         modelBuilder.Entity<Workout>()
             .HasIndex(w => new { w.UserId, w.ClientId })
             .IsUnique();

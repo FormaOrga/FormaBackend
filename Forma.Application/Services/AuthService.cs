@@ -2,6 +2,7 @@
 using Forma.Application.Exceptions;
 using Forma.Application.Interfaces;
 using Forma.Domain.Entities;
+using Forma.Domain.Exceptions;
 using Forma.Domain.Interfaces;
 
 namespace Forma.Application.Services;
@@ -78,7 +79,17 @@ public class AuthService : IAuthService
         };
 
         await _userRepository.AddAsync(user);
-        await _userRepository.SaveChangesAsync();
+
+        try
+        {
+            await _userRepository.SaveChangesAsync();
+        }
+        catch (DuplicateEntityException)
+        {
+            // The unique index IX_Users_Email caught a concurrent registration that won the race.
+            _otpService.ClearVerified(request.Email);
+            throw new ConflictException("Email is already registered.");
+        }
 
         // Registration consumed the verification: remove the flag so it cannot register
         // a second account within its 15-minute lifetime.
